@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Besoins horaires{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Besoins horaires hebdomadaires</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{% url 'enseignements:timetable_requirement_class_create' %}">
+      <i class="bi bi-sliders me-1"></i>Exception par classe
+    </a>
+    <a class="btn btn-primary" href="{% url 'enseignements:timetable_requirement_create' %}">
+      <i class="bi bi-plus-circle me-1"></i>Besoin par niveau
+    </a>
+  </div>
+</div>
+
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'niveau' %}active{% endif %}" href="?tab=niveau{% if selected_annee %}&annee_id={{ selected_annee.id }}{% endif %}{% if selected_niveau %}&niveau_id={{ selected_niveau.id }}{% endif %}">Par niveau</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'classe' %}active{% endif %}" href="?tab=classe{% if selected_annee %}&annee_id={{ selected_annee.id }}{% endif %}{% if selected_classe %}&classe_id={{ selected_classe.id }}{% endif %}">Par classe</a>
+  </li>
+</ul>
+
+{% if active_tab == "classe" %}
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+      <form method="get" class="row g-3 align-items-end">
+        <input type="hidden" name="tab" value="classe">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Annee scolaire</label>
+          <select class="form-select" name="annee_id">
+            <option value="">Toutes</option>
+            {% for annee in annees %}
+              <option value="{{ annee.id }}" {% if selected_annee and selected_annee.id == annee.id %}selected{% endif %}>{{ annee.libelle }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label fw-semibold">Classe</label>
+          <select class="form-select" name="classe_id">
+            <option value="">Toutes</option>
+            {% for classe in classes %}
+              <option value="{{ classe.id }}" {% if selected_classe and selected_classe.id == classe.id %}selected{% endif %}>{{ classe.libelle }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+          <button class="btn btn-outline-primary" type="submit">Filtrer</button>
+          <a class="btn btn-outline-secondary" href="{% url 'enseignements:timetable_requirement_list' %}?tab=classe">Reinitialiser</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Classe</th>
+              <th>Niveau</th>
+              <th>Matiere</th>
+              <th>Annee</th>
+              <th class="text-center">Heures / semaine</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in class_items %}
+              <tr>
+                <td>{{ item.classe.libelle }}</td>
+                <td>{{ item.niveau.libelle|default:"-" }}</td>
+                <td>{{ item.matiere.libelle_matiere|default:"-" }}</td>
+                <td>{{ item.annee }}</td>
+                <td class="text-center">{{ item.nombre_heures }}</td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-secondary" href="{{ item.edit_url }}">Modifier</a>
+                  <a class="btn btn-sm btn-outline-danger" href="{% url 'enseignements:timetable_requirement_class_delete' item.source.pk %}">Supprimer</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-4">Aucune surcharge horaire par classe.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+      <form method="get" class="row g-3 align-items-end">
+        <input type="hidden" name="tab" value="niveau">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Annee scolaire</label>
+          <select class="form-select" name="annee_id">
+            <option value="">Toutes</option>
+            {% for annee in annees %}
+              <option value="{{ annee.id }}" {% if selected_annee and selected_annee.id == annee.id %}selected{% endif %}>{{ annee.libelle }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label fw-semibold">Niveau</label>
+          <select class="form-select" name="niveau_id">
+            <option value="">Tous</option>
+            {% for niveau in niveaux %}
+              <option value="{{ niveau.id }}" {% if selected_niveau and selected_niveau.id == niveau.id %}selected{% endif %}>{{ niveau.libelle }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+          <button class="btn btn-outline-primary" type="submit">Filtrer</button>
+          <a class="btn btn-outline-secondary" href="{% url 'enseignements:timetable_requirement_list' %}?tab=niveau">Reinitialiser</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Niveau</th>
+              <th>Matiere</th>
+              <th>Annee</th>
+              <th class="text-center">Heures / semaine</th>
+              <th class="text-center">Classes concernees</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in level_items %}
+              <tr>
+                <td>{{ item.niveau.libelle|default:"-" }}</td>
+                <td>{{ item.matiere.libelle_matiere|default:"-" }}</td>
+                <td>{{ item.annee }}</td>
+                <td class="text-center">{{ item.nombre_heures }}</td>
+                <td class="text-center">{{ item.target_count }}</td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-secondary" href="{{ item.edit_url }}">Modifier</a>
+                  <a class="btn btn-sm btn-outline-danger" href="{% url 'enseignements:timetable_requirement_delete' item.source.pk %}">Supprimer</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-4">Aucun besoin horaire par niveau.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion - Smart Educka</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <style>
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(15,118,110,.18), transparent 35%),
+        radial-gradient(circle at bottom left, rgba(217,119,6,.14), transparent 30%),
+        linear-gradient(160deg, #f4f8fb 0%, #eef4fa 42%, #f8fbff 100%);
+      color: #1d2b38;
+    }
+    .auth-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+    }
+    .auth-hero {
+      margin-bottom: 1.25rem;
+    }
+    .auth-kicker {
+      color: #0f766e;
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      font-weight: 800;
+      margin-bottom: .35rem;
+    }
+    .auth-title {
+      font-size: clamp(2rem, 3vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: .55rem;
+    }
+    .auth-subtitle {
+      color: #617386;
+      max-width: 760px;
+      margin: 0;
+    }
+    .auth-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr);
+      gap: 1rem;
+      align-items: start;
+    }
+    .auth-card,
+    .auth-side {
+      background: rgba(255,255,255,.9);
+      border: 1px solid #dbe5ef;
+      border-radius: 28px;
+      box-shadow: 0 18px 42px rgba(20, 36, 58, .08);
+      overflow: hidden;
+    }
+    .auth-card-body,
+    .auth-side-body {
+      padding: 1.2rem;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .75rem;
+      margin-bottom: 1rem;
+    }
+    .auth-tab {
+      border: 1px solid #d6e2ee;
+      border-radius: 22px;
+      padding: 1rem;
+      text-align: left;
+      cursor: pointer;
+      transition: .18s ease;
+      background: #fff;
+      height: 100%;
+    }
+    .auth-tab.active {
+      border-color: #0f766e;
+      box-shadow: inset 0 0 0 1px rgba(15,118,110,.2);
+      background: linear-gradient(180deg, #f4fffd 0%, #ecfbf7 100%);
+    }
+    .auth-tab-title {
+      font-weight: 800;
+      margin-top: .8rem;
+      margin-bottom: .2rem;
+    }
+    .auth-tab-text {
+      color: #67788d;
+      font-size: .92rem;
+      margin: 0;
+    }
+    .auth-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      background: #eef6ff;
+      color: #2066c0;
+    }
+    .auth-panel {
+      display: none;
+      border: 1px solid #e4edf5;
+      border-radius: 24px;
+      padding: 1rem;
+      background: linear-gradient(180deg, #ffffff 0%, #fafcff 100%);
+    }
+    .auth-panel.active {
+      display: block;
+    }
+    .auth-panel h2 {
+      font-size: 1.12rem;
+      font-weight: 800;
+      margin-bottom: .25rem;
+    }
+    .auth-help {
+      color: #6c7f94;
+      margin-bottom: 1rem;
+    }
+    .auth-welcome {
+      border: 1px solid #bde7d5;
+      border-radius: 18px;
+      background: #effcf6;
+      color: #166043;
+      padding: .9rem 1rem;
+      margin-bottom: 1rem;
+    }
+    .auth-side {
+      background: linear-gradient(180deg, #17324b 0%, #244868 100%);
+      color: #fff;
+    }
+    .auth-side-grid {
+      display: grid;
+      gap: 1rem;
+    }
+    .auth-side-item {
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 20px;
+      padding: 1rem;
+      background: rgba(255,255,255,.06);
+    }
+    .auth-side-item h3 {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: .35rem;
+    }
+    .auth-side-item p,
+    .auth-side-item li {
+      color: rgba(255,255,255,.78);
+    }
+    .auth-side-item ul {
+      margin: 0;
+      padding-left: 1rem;
+    }
+    .form-control,
+    .form-select {
+      min-height: 48px;
+      border-radius: 16px;
+      border-color: #cfdae6;
+    }
+    .btn {
+      border-radius: 999px;
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+    @media (max-width: 991.98px) {
+      .auth-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 767.98px) {
+      .auth-tabs {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-shell">
+    <div class="auth-hero">
+      <div class="auth-kicker">Smart Educka</div>
+      <h1 class="auth-title">Connexion multi-profils</h1>
+      <p class="auth-subtitle">
+        Choisissez votre profil de connexion pour acceder uniquement aux donnees qui vous concernent:
+        administratif, professeur ou parent d'eleve.
+      </p>
+    </div>
+
+    <div class="auth-layout">
+      <section class="auth-card">
+        <div class="auth-card-body">
+          {% if messages %}
+            <div class="mb-3">
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="auth-tabs">
+            <button type="button" class="auth-tab {% if active_portal == 'admin' %}active{% endif %}" data-target="panel-admin">
+              <div class="auth-icon"><i class="bi bi-building-gear"></i></div>
+              <div class="auth-tab-title">Personnel administratif</div>
+              <p class="auth-tab-text">Connexion standard avec les acces habituels.</p>
+            </button>
+            <button type="button" class="auth-tab {% if active_portal == 'teacher' %}active{% endif %}" data-target="panel-teacher">
+              <div class="auth-icon"><i class="bi bi-person-badge"></i></div>
+              <div class="auth-tab-title">Professeur</div>
+              <p class="auth-tab-text">Connexion par identifiant unique professeur.</p>
+            </button>
+            <button type="button" class="auth-tab {% if active_portal == 'parent' %}active{% endif %}" data-target="panel-parent">
+              <div class="auth-icon"><i class="bi bi-people"></i></div>
+              <div class="auth-tab-title">Parent d'eleve</div>
+              <p class="auth-tab-text">Suivi scolaire avec le code parent de l'eleve.</p>
+            </button>
+          </div>
+
+          <div id="panel-admin" class="auth-panel {% if active_portal == 'admin' %}active{% endif %}">
+            <h2>Connexion du personnel administratif</h2>
+            <p class="auth-help">Utilisez votre nom d'utilisateur et votre mot de passe actuels.</p>
+            <form method="post" novalidate>
+              {% csrf_token %}
+              <input type="hidden" name="portal" value="admin">
+              <input type="hidden" name="action" value="login">
+              <input type="hidden" name="next" value="{{ next }}">
+              {% if admin_form.non_field_errors %}
+                <div class="alert alert-danger">
+                  {% for error in admin_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                </div>
+              {% endif %}
+              <div class="mb-3">
+                <label class="form-label fw-semibold" for="{{ admin_form.username.id_for_label }}">{{ admin_form.username.label }}</label>
+                {{ admin_form.username }}
+                {% for error in admin_form.username.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold" for="{{ admin_form.password.id_for_label }}">{{ admin_form.password.label }}</label>
+                {{ admin_form.password }}
+                {% for error in admin_form.password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Se connecter</button>
+            </form>
+          </div>
+
+          <div id="panel-teacher" class="auth-panel {% if active_portal == 'teacher' %}active{% endif %}">
+            <h2>Connexion professeur</h2>
+            <p class="auth-help">Saisissez d'abord votre identifiant unique pour verifier votre acces.</p>
+            {% if teacher_state.display_name %}
+              <div class="auth-welcome">
+                <strong>Bienvenue {{ teacher_state.display_name }}</strong><br>
+                Identifiant confirme: {{ teacher_state.identifier }}
+              </div>
+            {% endif %}
+
+            <form method="post" class="mb-3">
+              {% csrf_token %}
+              <input type="hidden" name="portal" value="teacher">
+              <input type="hidden" name="action" value="lookup">
+              <input type="hidden" name="next" value="{{ next }}">
+              <div class="mb-3">
+                <label class="form-label fw-semibold" for="{{ teacher_lookup_form.identifier.id_for_label }}">Identifiant unique professeur</label>
+                {{ teacher_lookup_form.identifier }}
+                {% for error in teacher_lookup_form.identifier.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <button type="submit" class="btn btn-outline-primary">Verifier l'identifiant</button>
+            </form>
+
+            {% if teacher_mode == 'login' %}
+              <form method="post" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="portal" value="teacher">
+                <input type="hidden" name="action" value="login">
+                <input type="hidden" name="next" value="{{ next }}">
+                {% if teacher_login_form.non_field_errors %}
+                  <div class="alert alert-danger">
+                    {% for error in teacher_login_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                  </div>
+                {% endif %}
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="{{ teacher_login_form.identifier.id_for_label }}">Identifiant professeur</label>
+                  {{ teacher_login_form.identifier }}
+                  {% for error in teacher_login_form.identifier.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="{{ teacher_login_form.password.id_for_label }}">Mot de passe</label>
+                  {{ teacher_login_form.password }}
+                  {% for error in teacher_login_form.password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Acceder a l'espace professeur</button>
+              </form>
+            {% elif teacher_mode == 'set_password' %}
+              <form method="post" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="portal" value="teacher">
+                <input type="hidden" name="action" value="set_password">
+                <input type="hidden" name="next" value="{{ next }}">
+                {% if teacher_set_form.non_field_errors %}
+                  <div class="alert alert-danger">
+                    {% for error in teacher_set_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                  </div>
+                {% endif %}
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="{{ teacher_set_form.identifier.id_for_label }}">Identifiant professeur</label>
+                  {{ teacher_set_form.identifier }}
+                  {% for error in teacher_set_form.identifier.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="{{ teacher_set_form.password1.id_for_label }}">Creer un mot de passe</label>
+                  {{ teacher_set_form.password1 }}
+                  {% for error in teacher_set_form.password1.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="{{ teacher_set_form.password2.id_for_label }}">Confirmer le mot de passe</label>
+                  {{ teacher_set_form.password2 }}
+                  {% for error in teacher_set_form.password2.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Creer mon mot de passe</button>
+              </form>
+            {% endif %}
+          </div>
+
+          <div id="panel-parent" class="auth-panel {% if active_portal == 'parent' %}active{% endif %}">
+            <h2>Connexion parent d'eleve</h2>
+            <p class="auth-help">Saisissez le code parent de l'eleve pour verifier l'acces autorise.</p>
+            {% if parent_state.display_name %}
+              <div class="auth-welcome">
+                <strong>Eleve reconnu: {{ parent_state.display_name }}</strong><br>
+                Code confirme: {{ parent_state.identifier }}
+              </div>
+            {% endif %}
+
+            <form method="post" class="mb-3">
+              {% csrf_token %}
+              <input type="hidden" name="portal" value="parent">
+              <input type="hidden" name="action" value="lookup">
+              <input type="hidden" name="next" value="{{ next }}">
+              <div class="mb-3">
+                <label class="form-label fw-semibold" for="{{ parent_lookup_form.identifier.id_for_label }}">Code de connexion parent</label>
+                {{ parent_lookup_form.identifier }}
+                {% for error in parent_lookup_form.identifier.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <button type="submit" class="btn btn-outline-primary">Verifier le code</button>
+            </form>
+
+            {% if parent_mode == 'login' %}
+              <form method="post" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="portal" value="parent">
+                <input type="hidden" name="action" value="login">
+                <input type="hidden" name="next" value="{{ next }}">
+                {% if parent_login_form.non_field_errors %}
+                  <div class="alert alert-danger">
+                    {% for error in parent_login_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                  </div>
+                {% endif %}
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="{{ parent_login_form.identifier.id_for_label }}">Code parent</label>
+                  {{ parent_login_form.identifier }}
+                  {% for error in parent_login_form.identifier.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="{{ parent_login_form.password.id_for_label }}">Mot de passe</label>
+                  {{ parent_login_form.password }}
+                  {% for error in parent_login_form.password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Acceder a l'espace parent</button>
+              </form>
+            {% elif parent_mode == 'set_password' %}
+              <form method="post" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="portal" value="parent">
+                <input type="hidden" name="action" value="set_password">
+                <input type="hidden" name="next" value="{{ next }}">
+                {% if parent_set_form.non_field_errors %}
+                  <div class="alert alert-danger">
+                    {% for error in parent_set_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                  </div>
+                {% endif %}
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="{{ parent_set_form.identifier.id_for_label }}">Code parent</label>
+                  {{ parent_set_form.identifier }}
+                  {% for error in parent_set_form.identifier.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="{{ parent_set_form.password1.id_for_label }}">Creer un mot de passe</label>
+                  {{ parent_set_form.password1 }}
+                  {% for error in parent_set_form.password1.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold" for="{{ parent_set_form.password2.id_for_label }}">Confirmer le mot de passe</label>
+                  {{ parent_set_form.password2 }}
+                  {% for error in parent_set_form.password2.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Creer mon mot de passe</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+
+      <aside class="auth-side">
+        <div class="auth-side-body">
+          <div class="auth-side-grid">
+            <div class="auth-side-item">
+              <h3>Ce que fait le nouveau systeme</h3>
+              <ul>
+                <li>Le personnel administratif garde ses acces habituels.</li>
+                <li>Chaque professeur se connecte avec un identifiant unique par ecole.</li>
+                <li>Chaque parent se connecte avec le code parent unique de l'eleve.</li>
+              </ul>
+            </div>
+            <div class="auth-side-item">
+              <h3>Securite integree</h3>
+              <p>Les mots de passe sont stockes de facon securisee et chaque espace est filtre automatiquement selon le profil connecte.</p>
+            </div>
+            <div class="auth-side-item">
+              <h3>Premiere connexion</h3>
+              <p>Si aucun mot de passe n'existe encore, le systeme demande sa creation avec confirmation avant le premier acces.</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('.auth-tab');
+      const panels = document.querySelectorAll('.auth-panel');
+      function activate(targetId) {
+        tabs.forEach((tab) => tab.classList.toggle('active', tab.dataset.target === targetId));
+        panels.forEach((panel) => panel.classList.toggle('active', panel.id === targetId));
+      }
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => activate(tab.dataset.target));
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Paiements{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-1">Paiements</h1>
+    <div class="text-muted small">Annee Scolaire : {{ annee.libelle|default:"-" }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'paiements:messages_compose_parents' %}">Nouveau message parent</a>
+    <a class="btn btn-outline-info btn-sm" href="{% url 'paiements:messages_a_envoyer_list' %}">Messages à envoyer</a>
+    <a class="btn btn-outline-dark btn-sm" href="{% url 'paiements:relances_parents' %}">Relances parents</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'paiements:etats_imprimables' %}">Etats imprimables</a>
+    <a class="btn btn-primary btn-sm" href="{% url 'paiements:eleve_list' %}">Nouveau paiement</a>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0 mb-3">
+  <div class="card-body">
+    <form id="paiementSearchForm" method="get" class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <label for="paiementSearch" class="form-label">Recherche (matricule, nom, prenoms, nom prenoms)</label>
+        <input id="paiementSearch" name="q" type="text" class="form-control" value="{{ q|default:'' }}" placeholder="Ex: Bamba Yao">
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="paiementListContainer" class="card">
+  {% include "paiements/_paiement_list_content.html" %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const input = document.getElementById("paiementSearch");
+    const container = document.getElementById("paiementListContainer");
+    let timer = null;
+
+    async function loadList(page) {
+      const params = new URLSearchParams();
+      params.set("partial", "1");
+      if (input.value) params.set("q", input.value);
+      if (page) params.set("page", page);
+      const currentParams = new URLSearchParams(window.location.search);
+      if (currentParams.get("readonly") === "1") params.set("readonly", "1");
+      const resp = await fetch(`${window.location.pathname}?${params.toString()}`);
+      const html = await resp.text();
+      container.innerHTML = html;
+
+      const urlParams = new URLSearchParams(window.location.search);
+      if (input.value) urlParams.set("q", input.value); else urlParams.delete("q");
+      if (page) urlParams.set("page", page); else urlParams.delete("page");
+      history.replaceState(null, "", `${window.location.pathname}?${urlParams.toString()}`);
+
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+
+    input.addEventListener("input", function () {
+      clearTimeout(timer);
+      timer = setTimeout(() => loadList("1"), 250);
+    });
+
+    container.addEventListener("click", function (event) {
+      const link = event.target.closest(".ajax-page");
+      if (!link) return;
+      event.preventDefault();
+      const url = new URL(link.href, window.location.origin);
+      loadList(url.searchParams.get("page") || "1");
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Impression emploi du temps</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px; }
+    h1, h2 { margin: 0 0 8px; }
+    .meta { margin-bottom: 12px; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid #444; padding: 6px; vertical-align: top; }
+    th { background: #efefef; }
+    @media print {
+      .no-print { display: none; }
+      body { margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="margin-bottom:12px;">
+    <button onclick="window.print()">Imprimer</button>
+  </div>
+
+  <h1>Emploi du temps</h1>
+  <div class="meta">
+    <strong>Classe:</strong> {{ selected_classe.libelle }}
+    |
+    <strong>Annee:</strong> {{ selected_classe.annee_scolaire.libelle }}
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Plage Horaire</th>
+        {% for j in jours %}
+          <th>{{ j.jour }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in edt_rows %}
+        <tr>
+          <th>{{ row.plage.plage_horaire }}</th>
+          {% for c in row.cells %}
+            <td>
+              {% if c %}
+                <div><strong>{% if c.matiere %}{{ c.matiere.libelle_matiere }}{% else %}—{% endif %}</strong></div>
+                <div>{% if c.enseignant %}{{ c.enseignant.nom_ens }} {{ c.enseignant.prenom_ens }}{% else %}—{% endif %}</div>
+                <div>{% if c.salle_de_cour %}{{ c.salle_de_cour.libelle }}{% else %}—{% endif %}</div>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>

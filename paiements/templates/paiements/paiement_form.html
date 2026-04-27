@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+{% block title %}Nouveau paiement{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+  <!-- HEADER ELEVE -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body d-flex align-items-center">
+
+      {% if eleve.photo %}
+        <img src="{{ eleve.photo.url }}"
+             class="rounded-circle shadow-sm me-3"
+             width="70" height="70"
+             style="object-fit: cover;">
+      {% else %}
+        <div class="rounded-circle bg-light d-flex justify-content-center align-items-center me-3"
+             style="width:70px;height:70px;">
+          <i class="bi bi-person fs-3 text-muted"></i>
+        </div>
+      {% endif %}
+
+      <div>
+        <h5 class="mb-1 fw-bold">{{ eleve.nom }} {{ eleve.prenoms }}</h5>
+        <div class="text-muted">
+          Matricule : <strong>{{ eleve.matricule }}</strong>
+        </div>
+        <div class="text-muted small mt-1">
+          Classe : <strong>{{ eleve.classe.libelle }}</strong> |
+          Année Scolaire : <strong>{{ annee.libelle|default:annee }}</strong>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- RESUME FINANCIER -->
+  <div class="row mb-4">
+
+    <div class="col-md-3">
+      <div class="card shadow-sm border-0">
+        <div class="card-body text-center">
+          <div class="text-muted small">Frais de scolarité</div>
+          <h4 class="fw-bold text-primary">{{ total_du }} FCFA</h4>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <div class="card shadow-sm border-0">
+        <div class="card-body text-center">
+          <div class="text-muted small">Total payé</div>
+          <h4 class="fw-bold text-success">{{ total_paye }} FCFA</h4>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <div class="card shadow-sm border-0">
+        <div class="card-body text-center">
+          <div class="text-muted small">Reste à payer</div>
+          {% if reste_a_payer > 0 %}
+            <h4 class="fw-bold text-danger">{{ reste_a_payer }} FCFA</h4>
+          {% else %}
+            <h4 class="fw-bold text-success">Soldé</h4>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <div class="card shadow-sm border-0 bg-light">
+        <div class="card-body text-center">
+          <div class="text-muted small">Modalités</div>
+          <span class="badge bg-info">{{ modalites_paiement|length }} tranche(s)</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="row">
+
+ <!-- HISTORIQUE DES PAIEMENTS -->
+ <div class="col-md-7">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-light fw-semibold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history me-2"></i>Historique des paiements</span>
+        <span class="badge bg-primary">{{ paiements|length }} paiement(s)</span>
+      </div>
+
+      <div class="card-body">
+        <table id="historiqueTable" class="table table-hover align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Date</th>
+              <th>Montant</th>
+              <th>Mode</th>
+              <th>Répartition</th>
+              <th>Reçu</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for paiement in paiements %}
+              <tr>
+                <td>{{ paiement.date_paiement|date:"d/m/Y" }}</td>
+                <td class="fw-semibold text-success">{{ paiement.montant }} FCFA</td>
+                <td>
+                  <span class="badge bg-secondary">{{ paiement.get_mode_display }}</span>
+                </td>
+                <td>
+                  <small>
+                    {% for ligne in paiement.lignes.all %}
+                      {{ ligne.modalite.libelle }} : {{ ligne.montant_affecte }} F<br>
+                    {% empty %}
+                      -
+                    {% endfor %}
+                  </small>
+                </td>
+                <td>
+                  <a href="{% url 'paiements:paiement_detail' paiement.id %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-printer"></i>
+                  </a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">
+                  <i class="bi bi-inbox fs-4 d-block mb-2"></i>
+                  Aucun paiement enregistré
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+
+          <tfoot class="table-light">
+            <tr>
+              <td class="fw-bold">Total</td>
+              <td class="fw-bold">{{ total_paye }} FCFA</td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+
+    <!-- FORMULAIRE -->
+    <div class="col-md-5">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-light fw-semibold">
+          <i class="bi bi-cash-coin me-2"></i>Effectuer un paiement
+        </div>
+
+        <div class="card-body">
+          <form method="post" id="paiementForm">
+            {% csrf_token %}
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Montant à payer (FCFA)</label>
+              <input type="number"
+                     id="montant"
+                     name="montant"
+                     class="form-control form-control-lg"
+                     required
+                     min="0"
+                     step="1"
+                     placeholder="0"
+                     value="">
+              <div class="d-flex justify-content-between mt-1">
+                <small class="text-muted">
+                  Reste à payer : <span id="resteDisplay">{{ reste_a_payer }}</span> FCFA
+                </small>
+                <small class="text-muted">
+                  <span id="montantEnLettre"></span>
+                </small>
+              </div>
+            </div>
+
+            <!-- ALERTE -->
+            <div id="alerteMontantEleve" class="alert alert-warning d-none" role="alert">
+              <i class="bi bi-exclamation-triangle-fill me-2"></i>
+              <span id="messageAlerte"></span>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Mode de paiement</label>
+              <select name="mode" id="mode" class="form-select" required>
+                <option value="ESPECES">Espèces</option>
+                <option value="MOBILE_MONEY">Mobile Money</option>
+                <option value="VIREMENT">Virement</option>
+                <option value="CHEQUE">Chèque</option>
+                <option value="AUTRE">Autre</option>
+              </select>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-success w-100 shadow-sm py-2"
+                    id="btnSubmit"
+                    {% if reste_a_payer <= 0 %}disabled{% endif %}>
+              <i class="bi bi-check-circle me-1"></i>Continuer (Confirmation)
+            </button>
+
+            <div class="text-muted small mt-2">
+              <i class="bi bi-info-circle me-1"></i>
+              Après ce bouton, une page de confirmation s’ouvrira avec la répartition par modalités.
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /row -->
+
+</div><!-- /container -->
+
+<script>
+(function () {
+  function toNumber(v) {
+    if (v === null || v === undefined) return 0;
+    const s = String(v).replace(/\u00A0/g, ' ').replace(/\s/g, '').replace(/,/g, '.');
+    const n = parseFloat(s);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  const resteAPayer = toNumber("{{ reste_a_payer }}");
+
+  function updateAlerte(montant) {
+    const alerte = document.getElementById('alerteMontantEleve');
+    const msg = document.getElementById('messageAlerte');
+    const btn = document.getElementById('btnSubmit');
+
+    if (!alerte || !msg || !btn) return;
+
+    // reset
+    alerte.classList.add('d-none');
+    btn.disabled = false;
+
+    if (montant > resteAPayer) {
+      const dep = montant - resteAPayer;
+      msg.innerHTML = `
+        <strong>Montant trop élevé !</strong><br>
+        Le montant saisi (${montant.toFixed(0)} FCFA) dépasse le reste à payer (${resteAPayer.toFixed(0)} FCFA).<br>
+        Dépassement : <strong>${dep.toFixed(0)} FCFA</strong>
+      `;
+      alerte.classList.remove('d-none');
+      btn.disabled = true;
+      return;
+    }
+
+    if (resteAPayer > 0 && montant > resteAPayer * 0.8) {
+      msg.innerHTML = `
+        <i class="bi bi-info-circle me-1"></i>
+        Montant élevé : <strong>${montant.toFixed(0)} FCFA</strong>
+      `;
+      alerte.classList.remove('d-none');
+      btn.disabled = false;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const montantInput = document.getElementById('montant');
+    const form = document.getElementById('paiementForm');
+
+    if (montantInput) {
+      montantInput.addEventListener('input', function () {
+        updateAlerte(toNumber(montantInput.value));
+      });
+      updateAlerte(toNumber(montantInput.value));
+    }
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        const m = toNumber(montantInput ? montantInput.value : 0);
+        if (m <= 0) {
+          e.preventDefault();
+          alert("Veuillez saisir un montant valide.");
+          return;
+        }
+        if (m > resteAPayer) {
+          e.preventDefault();
+          alert("Le montant saisi dépasse le reste à payer.");
+          return;
+        }
+      });
+    }
+  });
+})();
+</script>
+
+<style>
+  .card { border-radius: 12px; transition: transform 0.2s; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0,0,0,0.1) !important; }
+  .alert-warning { border-left: 4px solid #ffc107; }
+  #montant { font-size: 1.5rem; font-weight: bold; }
+  #montant:focus { border-color: #28a745; box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25); }
+</style>
+{% endblock %}

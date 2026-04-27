@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Groupes{% endblock %}
+{% block content %}
+<div class="list-page">
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-1 list-title"><span class="title-icon"><i class="bi bi-collection"></i></span>Groupes</h1>
+    <div class="text-muted small">Ecole: {{ ecole_active.nom_ecole }}</div>
+  </div>
+
+  <a class="btn btn-primary btn-sm" href="{% url 'classes:groupe_create' %}">
+    <i class="bi bi-plus-circle me-1"></i>Ajouter
+  </a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table list-table mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Libelle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in groupes %}
+          <tr>
+            <td class="fw-semibold">{{ g.libelle }}</td>
+          </tr>
+        {% empty %}
+          <tr><td class="text-center text-muted py-4">Aucun groupe</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "portal_base.html" %}
+
+{% block title %}{{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="portal-section">
+  <div class="portal-section-head">
+    <div>
+      <h2 class="portal-section-title">Mes classes</h2>
+      <p class="portal-section-subtitle">Seules les classes rattachees a vos enseignements sont visibles ici.</p>
+    </div>
+  </div>
+  <div class="portal-section-body">
+    <div class="table-responsive">
+      <table class="table portal-table">
+        <thead>
+          <tr>
+            <th>Classe</th>
+            <th>Niveau</th>
+            <th>Annee</th>
+            <th>Sous-matieres</th>
+            <th class="text-end">Effectif visible</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td class="fw-semibold">{{ row.classe.libelle }}</td>
+              <td>{{ row.classe.niveau.libelle }}</td>
+              <td>{{ row.classe.annee_scolaire.libelle }}</td>
+              <td>
+                <div class="d-flex flex-wrap gap-2">
+                  {% for soumatiere in row.soumatieres %}
+                    <span class="badge rounded-pill text-bg-light">{{ soumatiere.libelle_soumatiere }}</span>
+                  {% empty %}
+                    <span class="text-muted small">Aucune sous-matiere visible.</span>
+                  {% endfor %}
+                </div>
+              </td>
+              <td class="text-end">{{ row.effectif }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">Aucune classe visible pour votre profil.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

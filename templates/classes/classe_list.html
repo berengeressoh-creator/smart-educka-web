@@ -1,0 +1,60 @@
+﻿{% extends "base.html" %}
+{% block title %}Classes{% endblock %}
+{% block content %}
+<div class="list-page">
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-1 list-title"><span class="title-icon"><i class="bi bi-diagram-3"></i></span>Classes</h1>
+    <div class="text-muted small">
+      Ecole: {{ ecole_active.nom_ecole }}
+      {% if annee_active %} • Annee active: {{ annee_active.libelle }}{% endif %}
+    </div>
+  </div>
+
+  <a class="btn btn-primary btn-sm" href="{% url 'classes:classe_create' %}">
+    <i class="bi bi-plus-circle me-1"></i>Ajouter une classe
+  </a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table list-table mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Classe</th>
+          <th>Niveau</th>
+          <th>Annee</th>
+          <th class="text-end">Effectif</th>
+          <th class="text-end">Nombre maximum attendu</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in classes %}
+          <tr>
+            <td class="fw-semibold">{{ c.libelle }}</td>
+            <td>{{ c.niveau.libelle }}</td>
+            <td>{{ c.annee_scolaire.libelle }}</td>
+            <td class="text-end">{{ c.effectif|default:0 }}</td>
+            <td class="text-end">{{ c.capacite_max|default:0 }}</td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-action btn-action-view" href="{% url 'classes:classe_ajouter_eleve_prof' c.pk %}">
+                <i class="bi bi-people"></i>Voir la classe
+              </a>
+              <a class="btn btn-sm btn-action btn-action-edit" href="{% url 'classes:classe_update' c.pk %}">
+                <i class="bi bi-pencil-square"></i>Modifier
+              </a>
+              <a class="btn btn-sm btn-action btn-action-delete" href="{% url 'classes:classe_delete' c.pk %}">
+                <i class="bi bi-trash"></i>Supprimer
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">Aucune classe</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+{% endblock %}

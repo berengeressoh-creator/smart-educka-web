@@ -1,0 +1,111 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ title }}</h1>
+      <div class="text-muted small">Ecole active : {{ ecole_active.nom_ecole|default:"-" }} | Annee scolaire : {{ annee_active.libelle|default:"-" }}</div>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'enseignements:salaire_enseignant_list' %}">Retour aux salaires</a>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <h2 class="h5 mb-3">{% if editing %}Modifier une avance{% else %}Ajouter une avance{% endif %}</h2>
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+              {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+            </div>
+          {% endif %}
+
+          <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save">
+            {% if editing %}<input type="hidden" name="editing_id" value="{{ editing.id }}">{% endif %}
+
+            {% for field in form %}
+              <div class="mb-3">
+                <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}
+                  <div class="invalid-feedback d-block">{{ error }}</div>
+                {% endfor %}
+              </div>
+            {% endfor %}
+
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-primary" type="submit">
+                <i class="bi bi-check2-circle me-1"></i>{% if editing %}Mettre a jour{% else %}Enregistrer{% endif %}
+              </button>
+              {% if editing %}
+                <a class="btn btn-outline-secondary" href="{% url 'enseignements:avance_salaire_list' %}">
+                  <i class="bi bi-arrow-clockwise me-1"></i>Nouveau
+                </a>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-8">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Enseignant</th>
+                  <th>Mois deduction</th>
+                  <th class="text-end">Montant</th>
+                  <th>Date avance</th>
+                  <th>Libelle</th>
+                  <th>Annee</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in items %}
+                  <tr {% if editing and item.id == editing.id %}class="table-primary"{% endif %}>
+                    <td class="fw-semibold">{{ item.enseignant }}</td>
+                    <td>{{ item.mois_deduction }}</td>
+                    <td class="text-end">{{ item.montant_avance|floatformat:2 }}</td>
+                    <td>{{ item.date_avance|date:"d/m/Y"|default:"-" }}</td>
+                    <td>{{ item.libelle }}</td>
+                    <td>{{ item.annee_scolaire.libelle|default:"-" }}</td>
+                    <td class="text-end">
+                      <a href="{% url 'enseignements:avance_salaire_list' %}?edit={{ item.id }}" class="btn btn-sm btn-outline-primary" title="Modifier">
+                        <i class="bi bi-pencil-square"></i>
+                      </a>
+                      <form method="post" class="d-inline">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="avance_id" value="{{ item.id }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer" onclick="return confirm('Supprimer cette avance sur salaire ?');">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="7" class="text-center text-muted py-4">Aucune avance sur salaire.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% include "enseignements/_pagination.html" %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

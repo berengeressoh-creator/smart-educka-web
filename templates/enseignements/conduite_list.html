@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Conduite{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Attribution des conduites</h1>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Classe</label>
+        <select class="form-select" name="classe_id" required>
+          <option value="">---------</option>
+          {% for classe in classes %}
+          <option value="{{ classe.id }}" {% if selected_classe and classe.id == selected_classe.id %}selected{% endif %}>{{ classe.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Periode</label>
+        <select class="form-select" name="periode_id" required>
+          <option value="">---------</option>
+          {% for p in periodes %}
+          <option value="{{ p.id }}" {% if selected_periode and p.id == selected_periode.id %}selected{% endif %}>{{ p.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Annee scolaire</label>
+        <select class="form-select" name="annee_id" required>
+          <option value="">---------</option>
+          {% for annee in annees %}
+          <option value="{{ annee.id }}" {% if selected_annee and annee.id == selected_annee.id %}selected{% endif %}>{{ annee.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <button class="btn btn-outline-primary" type="submit">Afficher les eleves</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if selected_classe and selected_periode and selected_annee %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save">
+      <input type="hidden" name="classe_id" value="{{ selected_classe.id }}">
+      <input type="hidden" name="periode_id" value="{{ selected_periode.id }}">
+      <input type="hidden" name="annee_id" value="{{ selected_annee.id }}">
+
+      <div class="table-responsive">
+        <table class="table table-striped align-middle">
+          <thead>
+            <tr>
+              <th style="width: 35%;">Eleve</th>
+              <th style="width: 20%;">Matricule</th>
+              <th style="width: 15%;">Conduite /20</th>
+              <th>Appreciation</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td>{{ row.eleve.nom }} {{ row.eleve.prenoms }}</td>
+              <td>{{ row.eleve.matricule }}</td>
+              <td>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="20"
+                  class="form-control"
+                  name="note_{{ row.eleve.id }}"
+                  value="{{ row.note }}"
+                >
+              </td>
+              <td>
+                <input
+                  type="text"
+                  class="form-control"
+                  maxlength="255"
+                  name="app_{{ row.eleve.id }}"
+                  value="{{ row.appreciation }}"
+                >
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted">Aucun eleve dans cette classe.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if rows %}
+      <button class="btn btn-primary" type="submit">Enregistrer les conduites</button>
+      {% endif %}
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

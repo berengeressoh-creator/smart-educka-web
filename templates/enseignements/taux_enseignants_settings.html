@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ title }}</h1>
+      <div class="text-muted small">
+        Ecole active : {{ ecole_active.nom_ecole|default:"-" }} | Annee scolaire : {{ annee_active.libelle|default:"-" }}
+      </div>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'enseignements:salaire_enseignant_list' %}">
+      <i class="bi bi-arrow-left me-1"></i>Retour aux salaires
+    </a>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-bottom">
+      <ul class="nav nav-tabs card-header-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link {% if active_tab == 'permanents' %}active{% endif %}"
+                  id="permanents-tab" data-bs-toggle="tab" data-bs-target="#permanents"
+                  type="button" role="tab" aria-controls="permanents"
+                  aria-selected="{% if active_tab == 'permanents' %}true{% else %}false{% endif %}">
+            <i class="bi bi-person-check me-1"></i>Prof permanents
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link {% if active_tab == 'vacataires' %}active{% endif %}"
+                  id="vacataires-tab" data-bs-toggle="tab" data-bs-target="#vacataires"
+                  type="button" role="tab" aria-controls="vacataires"
+                  aria-selected="{% if active_tab == 'vacataires' %}true{% else %}false{% endif %}">
+            <i class="bi bi-clock-history me-1"></i>Prof vacataires
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card-body">
+      <div class="tab-content">
+        <div class="tab-pane fade {% if active_tab == 'permanents' %}show active{% endif %}" id="permanents" role="tabpanel" aria-labelledby="permanents-tab" tabindex="0">
+          <div class="row g-4">
+            <div class="col-xl-4">
+              <div class="border rounded-3 p-3 bg-light-subtle">
+                <h2 class="h6 fw-bold mb-3">{% if permanent_instance %}Modifier un taux permanent{% else %}Nouveau taux permanent{% endif %}</h2>
+                <form method="post" class="row g-3">
+                  {% csrf_token %}
+                  <input type="hidden" name="taux_type" value="permanent">
+                  <input type="hidden" name="tab" value="permanents">
+                  {% if permanent_instance %}<input type="hidden" name="object_id" value="{{ permanent_instance.id }}">{% endif %}
+                  {% if permanent_form.non_field_errors %}
+                    <div class="col-12"><div class="alert alert-danger mb-0">{{ permanent_form.non_field_errors }}</div></div>
+                  {% endif %}
+                  {% for field in permanent_form %}
+                    <div class="col-12">
+                      {% if field.field.widget.input_type == 'checkbox' %}
+                        <div class="form-check">
+                          {{ field }}
+                          <label class="form-check-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        </div>
+                      {% else %}
+                        <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                      {% endif %}
+                      {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                  {% endfor %}
+                  <div class="col-12 d-flex gap-2 justify-content-end">
+                    {% if permanent_instance %}
+                      <a class="btn btn-outline-secondary" href="{% url 'enseignements:taux_enseignant_settings' %}?tab=permanents">Annuler</a>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div class="col-xl-8">
+              <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Libelle</th>
+                      <th>Annee scolaire</th>
+                      <th>Heure supp.</th>
+                      <th>Taxe</th>
+                      <th>Actif</th>
+                      <th class="text-end">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for item in permanents %}
+                      <tr>
+                        <td class="fw-semibold">{{ item.libelle }}</td>
+                        <td>{{ item.annee_scolaire.libelle }}</td>
+                        <td>{{ item.montant_heure_supplementaire }} F CFA</td>
+                        <td>{{ item.taxe_pourcentage }}%</td>
+                        <td>{% if item.actif %}<span class="badge text-bg-success">Oui</span>{% else %}<span class="badge text-bg-secondary">Non</span>{% endif %}</td>
+                        <td class="text-end">
+                          <a class="btn btn-sm btn-outline-primary" href="{% url 'enseignements:taux_enseignant_settings' %}?tab=permanents&edit_permanent={{ item.id }}">Modifier</a>
+                          <a class="btn btn-sm btn-outline-danger" href="{% url 'enseignements:taux_permanent_delete' item.id %}">Supprimer</a>
+                        </td>
+                      </tr>
+                    {% empty %}
+                      <tr><td colspan="6" class="text-center text-muted py-4">Aucun taux permanent configure.</td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-pane fade {% if active_tab == 'vacataires' %}show active{% endif %}" id="vacataires" role="tabpanel" aria-labelledby="vacataires-tab" tabindex="0">
+          <div class="row g-4">
+            <div class="col-xl-4">
+              <div class="border rounded-3 p-3 bg-light-subtle">
+                <h2 class="h6 fw-bold mb-3">{% if vacataire_instance %}Modifier un taux vacataire{% else %}Nouveau taux vacataire{% endif %}</h2>
+                <form method="post" class="row g-3">
+                  {% csrf_token %}
+                  <input type="hidden" name="taux_type" value="vacataire">
+                  <input type="hidden" name="tab" value="vacataires">
+                  {% if vacataire_instance %}<input type="hidden" name="object_id" value="{{ vacataire_instance.id }}">{% endif %}
+                  {% if vacataire_form.non_field_errors %}
+                    <div class="col-12"><div class="alert alert-danger mb-0">{{ vacataire_form.non_field_errors }}</div></div>
+                  {% endif %}
+                  {% for field in vacataire_form %}
+                    <div class="col-12">
+                      {% if field.field.widget.input_type == 'checkbox' %}
+                        <div class="form-check">
+                          {{ field }}
+                          <label class="form-check-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        </div>
+                      {% else %}
+                        <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                      {% endif %}
+                      {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                  {% endfor %}
+                  <div class="col-12 d-flex gap-2 justify-content-end">
+                    {% if vacataire_instance %}
+                      <a class="btn btn-outline-secondary" href="{% url 'enseignements:taux_enseignant_settings' %}?tab=vacataires">Annuler</a>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div class="col-xl-8">
+              <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Libelle</th>
+                      <th>Annee scolaire</th>
+                      <th>Taux horaire</th>
+                      <th>Taxe a prelever</th>
+                      <th>Actif</th>
+                      <th class="text-end">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for item in vacataires %}
+                      <tr>
+                        <td class="fw-semibold">{{ item.libelle }}</td>
+                        <td>{{ item.annee_scolaire.libelle }}</td>
+                        <td>{{ item.montant_taux_horaire }} F CFA</td>
+                        <td>{{ item.taxe_prelever_pourcentage }}%</td>
+                        <td>{% if item.actif %}<span class="badge text-bg-success">Oui</span>{% else %}<span class="badge text-bg-secondary">Non</span>{% endif %}</td>
+                        <td class="text-end">
+                          <a class="btn btn-sm btn-outline-primary" href="{% url 'enseignements:taux_enseignant_settings' %}?tab=vacataires&edit_vacataire={{ item.id }}">Modifier</a>
+                          <a class="btn btn-sm btn-outline-danger" href="{% url 'enseignements:taux_horaire_delete' item.id %}">Supprimer</a>
+                        </td>
+                      </tr>
+                    {% empty %}
+                      <tr><td colspan="6" class="text-center text-muted py-4">Aucun taux vacataire configure.</td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Scolarités{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-1">Frais Scolaires</h1>
+    <div class="text-muted small">Année Scolaire : {{ annee.libelle|default:"—" }}</div>
+  </div>
+  <a class="btn btn-primary btn-sm" href="{% url 'paiements:scolarite_create' %}">Ajouter</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Libellé</th>
+          <th>Niveau</th>
+          <th class="text-end">Montant</th>
+          <th>Active</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in scolarites %}
+          <tr>
+            <td class="fw-semibold">{{ s.libelle }}</td>
+            <td>{{ s.niveau.libelle|default:"—" }}</td>
+            <td class="text-end">{{ s.montant_total }}</td>
+            <td>{% if s.is_active %}✅{% else %}—{% endif %}</td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'paiements:modalite_list' s.id %}">Modalités</a>
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'paiements:scolarite_update' s.id %}">Modifier</a>
+              <a class="btn btn-sm btn-outline-danger" href="{% url 'paiements:scolarite_delete' s.id %}">Supprimer</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">Aucun Frais Scolaire</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "portal_base.html" %}
+
+{% block title %}{{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="portal-section mb-4">
+  <div class="portal-section-head">
+    <div>
+      <h2 class="portal-section-title">Filtrer les eleves</h2>
+      <p class="portal-section-subtitle">La liste ne montre que les eleves des classes dans lesquelles vous intervenez.</p>
+    </div>
+  </div>
+  <div class="portal-section-body">
+    <form method="get" class="row g-3">
+      <div class="col-md-5">
+        <label class="form-label fw-semibold">Recherche</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Matricule, nom ou prenoms">
+      </div>
+      <div class="col-md-5">
+        <label class="form-label fw-semibold">Classe</label>
+        <select name="classe" class="form-select">
+          <option value="">Toutes mes classes</option>
+          {% for classe in classes %}
+            <option value="{{ classe.id }}" {% if selected_class_id == classe.id|stringformat:"s" %}selected{% endif %}>{{ classe.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100">Filtrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="portal-section">
+  <div class="portal-section-head">
+    <div>
+      <h2 class="portal-section-title">Eleves visibles</h2>
+      <p class="portal-section-subtitle">{{ page_obj.paginator.count }} eleve{{ page_obj.paginator.count|pluralize }} dans votre perimetre actuel.</p>
+    </div>
+  </div>
+  <div class="portal-section-body">
+    <div class="table-responsive">
+      <table class="table portal-table">
+        <thead>
+          <tr>
+            <th>Matricule</th>
+            <th>Nom complet</th>
+            <th>Classe</th>
+            <th>Contact representant</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+            <tr>
+              <td class="fw-semibold">{{ student.matricule }}</td>
+              <td>{{ student.nom }} {{ student.prenoms }}</td>
+              <td>{{ student.classe.libelle|default:"-" }}</td>
+              <td>{{ student.telephone_representant|default:student.telephone1|default:"-" }}</td>
+              <td>{{ student.get_statut_display|default:student.statut|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">Aucun eleve ne correspond au filtre selectionne.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+      <div class="d-flex justify-content-end mt-3">
+        <nav aria-label="Pagination eleves">
+          <ul class="pagination mb-0">
+            {% if page_obj.has_previous %}
+              <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if selected_class_id %}&classe={{ selected_class_id }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">Precedent</a></li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">Precedent</span></li>
+            {% endif %}
+            <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}
+              <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if selected_class_id %}&classe={{ selected_class_id }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">Suivant</a></li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">Suivant</span></li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

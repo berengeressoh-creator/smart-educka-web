@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ title }}</h1>
+      <div class="text-muted small">Filtrez les enseignants par annee scolaire, niveau et classe, puis imprimez la liste obtenue.</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-dark {% if not result_count %}disabled{% endif %}" href="{% url 'enseignements:enseignant_list_print' %}{% if print_query %}?{{ print_query }}{% endif %}" target="_blank" {% if not result_count %}aria-disabled="true"{% endif %}>
+        <i class="bi bi-printer me-1"></i>Imprimer la liste
+      </a>
+      <a class="btn btn-primary" href="{% url 'enseignements:enseignant_create' %}">
+        <i class="bi bi-plus-circle me-1"></i>Ajouter un enseignant
+      </a>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+          <label for="id_annee_scolaire" class="form-label">Annee scolaire</label>
+          <select id="id_annee_scolaire" name="annee_scolaire" class="form-select">
+            <option value="">Toutes les annees</option>
+            {% for annee in annees %}
+              <option value="{{ annee.id }}" {% if selected.annee_scolaire == annee.id|stringformat:"s" %}selected{% endif %}>{{ annee.libelle }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-4">
+          <label for="id_niveau" class="form-label">Niveau</label>
+          <select id="id_niveau" name="niveau" class="form-select">
+            <option value="">Tous les niveaux</option>
+            {% for niveau in niveaux %}
+              <option value="{{ niveau.id }}" {% if selected.niveau == niveau.id|stringformat:"s" %}selected{% endif %}>{{ niveau.libelle }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-4">
+          <label for="id_classe" class="form-label">Classe</label>
+          <select id="id_classe" name="classe" class="form-select">
+            <option value="">Toutes les classes</option>
+            {% for classe in classes %}
+              <option value="{{ classe.id }}" {% if selected.classe == classe.id|stringformat:"s" %}selected{% endif %}>{{ classe.libelle }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-funnel me-1"></i>Filtrer
+          </button>
+          <a href="{% url 'enseignements:enseignant_list' %}" class="btn btn-outline-secondary">Reinitialiser</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 pb-0 d-flex justify-content-between align-items-center gap-2">
+      <div class="text-muted small">Resultats : {{ result_count }}</div>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Enseignant</th>
+              <th>Matiere</th>
+              <th>Autre matiere 1</th>
+              <th>Autre matiere 2</th>
+              <th>Acces professeur</th>
+              <th>Contact</th>
+              <th>Classes</th>
+              <th>Niveaux</th>
+              <th>Annees scolaires</th>
+              <th class="text-end text-nowrap">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td>{{ row.enseignant }}</td>
+                <td>{% if row.enseignant.matiere %}{{ row.enseignant.matiere.libelle_matiere }}{% else %}{{ row.enseignant.libelle_matiere|default:"-" }}{% endif %}</td>
+                <td>{{ row.enseignant.autre_matiere_1.libelle_matiere|default:"-" }}</td>
+                <td>{{ row.enseignant.autre_matiere_2.libelle_matiere|default:"-" }}</td>
+                <td>
+                  <div class="small fw-semibold">{{ row.enseignant.identifiant_unique_professeur|default:"Genere apres enregistrement" }}</div>
+                  <div class="text-muted small">
+                    {% if row.enseignant.mot_de_passe_professeur %}Mot de passe initialise{% else %}Premiere connexion a faire{% endif %}
+                  </div>
+                </td>
+                <td>{{ row.enseignant.contact_ens|default:"-" }}</td>
+                <td>{{ row.classes_labels }}</td>
+                <td>{{ row.niveaux_labels }}</td>
+                <td>{{ row.annees_labels }}</td>
+                <td class="text-end text-nowrap">
+                  <a
+                    class="btn btn-sm btn-outline-primary"
+                    href="{% url 'enseignements:enseignant_update' row.enseignant.pk %}"
+                    title="Modifier"
+                    aria-label="Modifier"
+                  >
+                    <i class="bi bi-pencil-square"></i>
+                  </a>
+                  <a
+                    class="btn btn-sm btn-outline-danger"
+                    href="{% url 'enseignements:enseignant_delete' row.enseignant.pk %}"
+                    title="Supprimer"
+                    aria-label="Supprimer"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="10" class="text-center text-muted py-4">Aucun enseignant ne correspond a ces filtres.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% include "enseignements/_pagination.html" %}
+  </div>
+</div>
+{% endblock %}

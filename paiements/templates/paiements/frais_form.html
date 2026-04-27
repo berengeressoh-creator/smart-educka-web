@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+{% block title %}Attribution des frais scolaires{% endblock %}
+
+{% block content %}
+<section class="fee-form-page">
+  <div class="fee-form-hero mb-3">
+    <div>
+      <div class="fee-kicker">Attribution</div>
+      <h1>Attribuer des frais scolaires</h1>
+      <p>Annee scolaire: <strong>{{ annee.libelle|default:annee }}</strong></p>
+    </div>
+    <a class="btn btn-light fee-back-action" href="{% url 'paiements:frais_list' %}">
+      <i class="bi bi-arrow-left me-1"></i>Retour aux attributions
+    </a>
+  </div>
+
+  <form method="post" class="fee-form-shell">
+    {% csrf_token %}
+    {% if selected_eleve %}
+      {{ form.eleve }}
+    {% endif %}
+
+    <div class="fee-main-grid">
+      <div class="fee-left-pane">
+        <div class="fee-panel">
+          <div class="fee-panel-title">
+            <i class="bi bi-person-check"></i>
+            <span>Eleve concerne</span>
+          </div>
+
+          {% if selected_eleve %}
+            <div class="selected-student">
+              {% if selected_eleve.photo %}
+                <img src="{{ selected_eleve.photo.url }}" alt="Photo eleve">
+              {% else %}
+                <div class="selected-student-placeholder">
+                  <i class="bi bi-person fs-3"></i>
+                </div>
+              {% endif %}
+              <div>
+                <h2>{{ selected_eleve.nom }} {{ selected_eleve.prenoms }}</h2>
+                <div class="text-muted">Matricule: <strong>{{ selected_eleve.matricule }}</strong></div>
+                <div class="text-muted small">Classe: <strong>{{ selected_eleve.classe|default:"-" }}</strong></div>
+              </div>
+            </div>
+          {% else %}
+            <label class="form-label fw-semibold" for="studentQuickSearch">Recherche rapide</label>
+            <div class="input-group mb-3">
+              <span class="input-group-text"><i class="bi bi-search"></i></span>
+              <input id="studentQuickSearch" class="form-control" type="search" placeholder="Nom, prenoms, matricule ou classe">
+            </div>
+
+            <label class="form-label fw-semibold" for="{{ form.eleve.id_for_label }}">Eleve</label>
+            {{ form.eleve }}
+            <div class="form-text" id="studentSearchHint">Tapez quelques lettres pour reduire la liste.</div>
+            {% for error in form.eleve.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        <div class="fee-panel">
+          <div class="fee-panel-title">
+            <i class="bi bi-toggle-on"></i>
+            <span>Activation</span>
+          </div>
+          <label class="fee-switch">
+            {{ form.actif }}
+            <span>
+              <strong>Attribution active immediatement</strong>
+              <small>Les paiements pourront etre saisis directement sur ces frais.</small>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="fee-panel fee-scolarite-panel">
+        <div class="fee-panel-head">
+          <div>
+            <div class="fee-panel-title mb-1">
+              <i class="bi bi-receipt"></i>
+              <span>Scolarite a attribuer</span>
+            </div>
+            <p>Selectionnez une seule scolarite pour l'eleve.</p>
+          </div>
+          <span class="badge text-bg-light">{{ form.scolarites.field.queryset|length }} choix</span>
+        </div>
+
+        {% if form.scolarites.field.queryset %}
+          <div class="scolarite-grid">
+            {% for sc in form.scolarites.field.queryset %}
+              <label class="scolarite-choice">
+                <input class="form-check-input"
+                       type="checkbox"
+                       name="scolarites"
+                       value="{{ sc.id }}"
+                       {% if form.scolarites.value and sc.id|stringformat:"s" in form.scolarites.value %}checked{% endif %}>
+                <span class="scolarite-choice-body">
+                  <span class="scolarite-choice-top">
+                    <strong>{{ sc.libelle }}</strong>
+                    <span>{{ sc.montant_total|floatformat:0 }} F CFA</span>
+                  </span>
+                  <span class="scolarite-choice-meta">
+                    <i class="bi bi-layers me-1"></i>Niveau: {{ sc.niveau.libelle|default:"Tous niveaux" }}
+                  </span>
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="alert alert-warning mb-0">
+            Aucune scolarite active trouvee pour cette annee.
+          </div>
+        {% endif %}
+
+        {% for error in form.scolarites.errors %}
+          <div class="invalid-feedback d-block mt-2">{{ error }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger mt-3">
+        {% for error in form.non_field_errors %}
+          <div>{{ error }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="fee-actions">
+      <a class="btn btn-outline-secondary btn-lg" href="{% url 'paiements:frais_list' %}">Annuler</a>
+      <button class="btn btn-primary btn-lg" type="submit">
+        <i class="bi bi-check-circle me-1"></i>Enregistrer l'attribution
+      </button>
+    </div>
+  </form>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const checks = document.querySelectorAll('input[name="scolarites"]');
+  checks.forEach(function (current) {
+    current.addEventListener("change", function () {
+      if (!current.checked) return;
+      checks.forEach(function (other) {
+        if (other !== current) other.checked = false;
+      });
+    });
+  });
+
+  const searchInput = document.getElementById("studentQuickSearch");
+  const studentSelect = document.getElementById("{{ form.eleve.id_for_label }}");
+  const hint = document.getElementById("studentSearchHint");
+  if (searchInput && studentSelect) {
+    const originalOptions = Array.from(studentSelect.options).map(function (option) {
+      return {
+        value: option.value,
+        text: option.text,
+        selected: option.selected
+      };
+    });
+
+    searchInput.addEventListener("input", function () {
+      const term = searchInput.value.trim().toLowerCase();
+      const currentValue = studentSelect.value;
+      const filtered = originalOptions.filter(function (option, index) {
+        return index === 0 || !term || option.text.toLowerCase().includes(term);
+      });
+
+      studentSelect.innerHTML = "";
+      filtered.forEach(function (optionData) {
+        const option = document.createElement("option");
+        option.value = optionData.value;
+        option.textContent = optionData.text;
+        option.selected = optionData.value === currentValue;
+        studentSelect.appendChild(option);
+      });
+
+      if (hint) {
+        hint.textContent = filtered.length > 1
+          ? (filtered.length - 1) + " eleve(s) trouve(s)."
+          : "Aucun eleve ne correspond a cette recherche.";
+      }
+    });
+  }
+});
+</script>
+
+<style>
+  .fee-form-hero {
+    align-items: center;
+    background: linear-gradient(135deg, #0f4ec9 0%, #6930a3 58%, #f58726 100%);
+    border-radius: 18px;
+    color: #fff;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    padding: 1.25rem 1.4rem;
+  }
+  .fee-form-hero h1 {
+    font-size: 1.55rem;
+    font-weight: 900;
+    margin: 0;
+  }
+  .fee-form-hero p {
+    color: rgba(255,255,255,.82);
+    margin: .25rem 0 0;
+  }
+  .fee-kicker {
+    color: rgba(255,255,255,.72);
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .fee-back-action {
+    color: #0f4ec9;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .fee-main-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  }
+  .fee-left-pane {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+  }
+  .fee-panel {
+    background: #fff;
+    border: 1px solid #dbe5f2;
+    border-radius: 18px;
+    box-shadow: 0 12px 32px rgba(15, 78, 201, .06);
+    padding: 1rem;
+  }
+  .fee-panel-head {
+    align-items: flex-start;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .fee-panel-head p {
+    color: #6b7280;
+    margin: 0;
+  }
+  .fee-panel-title {
+    align-items: center;
+    color: #1f2c3b;
+    display: flex;
+    font-weight: 900;
+    gap: .55rem;
+  }
+  .fee-panel-title i {
+    color: #0f4ec9;
+  }
+  .selected-student {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+  }
+  .selected-student img,
+  .selected-student-placeholder {
+    border-radius: 18px;
+    height: 82px;
+    width: 82px;
+  }
+  .selected-student img {
+    object-fit: cover;
+  }
+  .selected-student-placeholder {
+    align-items: center;
+    background: #eef4ff;
+    color: #0f4ec9;
+    display: flex;
+    justify-content: center;
+  }
+  .selected-student h2 {
+    font-size: 1.05rem;
+    font-weight: 900;
+    margin: 0 0 .25rem;
+  }
+  .fee-switch {
+    align-items: flex-start;
+    display: flex;
+    gap: .8rem;
+    margin: 0;
+  }
+  .fee-switch small {
+    color: #6b7280;
+    display: block;
+    margin-top: .15rem;
+  }
+  .scolarite-grid {
+    display: grid;
+    gap: .75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scolarite-choice {
+    cursor: pointer;
+    margin: 0;
+    position: relative;
+  }
+  .scolarite-choice input {
+    position: absolute;
+    right: 1rem;
+    top: 1rem;
+    z-index: 2;
+  }
+  .scolarite-choice-body {
+    border: 1px solid #dbe5f2;
+    border-radius: 16px;
+    display: block;
+    min-height: 118px;
+    padding: 1rem 3rem 1rem 1rem;
+    transition: .18s ease;
+  }
+  .scolarite-choice input:checked + .scolarite-choice-body {
+    background: #eef6ff;
+    border-color: #0f4ec9;
+    box-shadow: 0 10px 24px rgba(15, 78, 201, .12);
+  }
+  .scolarite-choice-top {
+    display: grid;
+    gap: .35rem;
+  }
+  .scolarite-choice-top strong {
+    color: #1f2937;
+    font-size: 1rem;
+  }
+  .scolarite-choice-top span {
+    color: #078a1d;
+    font-weight: 900;
+  }
+  .scolarite-choice-meta {
+    color: #6b7280;
+    display: block;
+    margin-top: .75rem;
+  }
+  .fee-actions {
+    display: flex;
+    gap: .75rem;
+    justify-content: flex-end;
+    margin-top: 1rem;
+  }
+  @media (max-width: 991.98px) {
+    .fee-main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 767.98px) {
+    .fee-form-hero,
+    .fee-actions,
+    .fee-panel-head {
+      align-items: stretch;
+      flex-direction: column;
+    }
+    .fee-back-action,
+    .fee-actions .btn {
+      width: 100%;
+    }
+    .scolarite-grid {
+      grid-template-columns: 1fr;
+    }
+    .selected-student {
+      align-items: flex-start;
+    }
+  }
+</style>
+{% endblock %}

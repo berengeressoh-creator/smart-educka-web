@@ -1,0 +1,1023 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fiche eleve - {{ eleve.nom }} {{ eleve.prenoms }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <style>
+    :root {
+      --sheet-bg: #ffffff;
+      --page-bg: linear-gradient(180deg, #eef6ff 0%, #f8fbff 46%, #fff8ec 100%);
+      --ink: #17324d;
+      --muted: #5f7388;
+      --line: #d9e4f0;
+      --soft: #eef5fb;
+      --brand: #1f5abb;
+      --brand-soft: #e8f0ff;
+      --accent: #e98b2c;
+      --accent-soft: #fff2e2;
+      --success: #177a57;
+      --danger: #c63d40;
+      --shadow: 0 28px 60px rgba(21, 53, 92, .12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Outfit", sans-serif;
+      background: var(--page-bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    .page-shell {
+      padding: 28px 18px 42px;
+    }
+
+    .page-actions {
+      max-width: 1000px;
+      margin: 0 auto 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .page-actions .btn {
+      border-radius: 14px;
+      padding: .7rem 1rem;
+      font-weight: 600;
+    }
+
+    .sheet {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: var(--sheet-bg);
+      border: 1px solid rgba(31, 90, 187, .1);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .sheet-header {
+      position: relative;
+      overflow: hidden;
+      padding: 28px 30px 22px;
+      background:
+        radial-gradient(circle at top left, rgba(255,255,255,.45), transparent 32%),
+        linear-gradient(135deg, #174c98 0%, #2b74d0 52%, #7fb4ff 100%);
+      color: #fff;
+    }
+
+    .sheet-header::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -110px auto;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .12);
+    }
+
+    .school-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-start;
+      position: relative;
+      z-index: 1;
+    }
+
+    .school-brand {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .school-logo {
+      width: 74px;
+      height: 74px;
+      border-radius: 20px;
+      background: rgba(255,255,255,.18);
+      border: 1px solid rgba(255,255,255,.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      backdrop-filter: blur(4px);
+    }
+
+    .school-logo img {
+      width: 62px;
+      height: 62px;
+      object-fit: contain;
+    }
+
+    .school-kicker {
+      margin: 0 0 4px;
+      font-size: .84rem;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      opacity: .85;
+    }
+
+    .school-name {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .school-meta {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: .42rem .72rem;
+      border-radius: 999px;
+      background: rgba(255,255,255,.16);
+      border: 1px solid rgba(255,255,255,.18);
+      font-size: .9rem;
+      font-weight: 600;
+    }
+
+    .print-meta {
+      min-width: 210px;
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: rgba(6, 24, 52, .2);
+      border: 1px solid rgba(255,255,255,.16);
+      backdrop-filter: blur(4px);
+    }
+
+    .print-meta-label {
+      display: block;
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      opacity: .72;
+      margin-bottom: 3px;
+    }
+
+    .print-meta-value {
+      display: block;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .student-hero {
+      position: relative;
+      z-index: 1;
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: 140px minmax(0, 1fr) 220px;
+      gap: 22px;
+      align-items: center;
+    }
+
+    .student-photo {
+      width: 140px;
+      height: 140px;
+      border-radius: 28px;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      backdrop-filter: blur(5px);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+
+    .student-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .student-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      color: #fff;
+      background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.04));
+    }
+
+    .student-name {
+      margin: 0;
+      font-size: clamp(1.75rem, 3vw, 2.35rem);
+      font-weight: 800;
+      line-height: 1.05;
+    }
+
+    .student-subtitle {
+      margin: 8px 0 0;
+      color: rgba(255,255,255,.84);
+      font-size: 1rem;
+    }
+
+    .student-tags {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .student-tag {
+      padding: .48rem .82rem;
+      border-radius: 999px;
+      background: rgba(255,255,255,.16);
+      border: 1px solid rgba(255,255,255,.18);
+      font-size: .9rem;
+      font-weight: 700;
+    }
+
+    .hero-stat {
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 22px;
+      padding: 18px;
+      backdrop-filter: blur(4px);
+    }
+
+    .hero-stat-label {
+      display: block;
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      opacity: .72;
+      margin-bottom: 5px;
+    }
+
+    .hero-stat-value {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .sheet-body {
+      padding: 28px 30px 30px;
+    }
+
+    .section-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .info-card {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 20px 20px 18px;
+      background:
+        linear-gradient(180deg, rgba(248, 251, 255, .96), rgba(255,255,255,1));
+      min-height: 100%;
+    }
+
+    .info-card.card-highlight {
+      background:
+        linear-gradient(180deg, rgba(255, 247, 235, .95), rgba(255,255,255,1));
+      border-color: #f0d7ba;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .card-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 1.15rem;
+    }
+
+    .card-highlight .card-icon {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.03rem;
+      font-weight: 800;
+    }
+
+    .card-subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: .88rem;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+
+    .detail-item {
+      min-width: 0;
+    }
+
+    .detail-label {
+      display: block;
+      color: var(--muted);
+      font-size: .8rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 5px;
+    }
+
+    .detail-value {
+      display: block;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .detail-value.is-muted {
+      color: #8093a8;
+      font-weight: 500;
+    }
+
+    .full-span {
+      grid-column: 1 / -1;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: .42rem .72rem;
+      border-radius: 999px;
+      font-size: .88rem;
+      font-weight: 800;
+      background: #eef4fb;
+      color: var(--brand);
+    }
+
+    .status-chip.success {
+      background: #e6f6ee;
+      color: var(--success);
+    }
+
+    .status-chip.danger {
+      background: #ffebec;
+      color: var(--danger);
+    }
+
+    .sheet-footer {
+      margin-top: 18px;
+      padding-top: 20px;
+      border-top: 1px dashed var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-end;
+      color: var(--muted);
+      font-size: .92rem;
+    }
+
+    .footer-strong {
+      display: block;
+      color: var(--ink);
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 900px) {
+      .student-hero,
+      .section-grid,
+      .detail-grid,
+      .school-bar {
+        grid-template-columns: 1fr;
+      }
+
+      .school-bar,
+      .student-hero {
+        display: grid;
+      }
+
+      .student-photo {
+        width: 120px;
+        height: 120px;
+      }
+
+      .print-meta {
+        min-width: 0;
+      }
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 5mm;
+      }
+
+      body {
+        background: #fff;
+        font-size: 11px;
+        line-height: 1.2;
+      }
+
+      .page-shell {
+        padding: 0;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .sheet {
+        max-width: none;
+        border-radius: 0;
+        box-shadow: none;
+        border: none;
+        margin: 0;
+      }
+
+      .sheet-header {
+        border-radius: 0;
+        padding: 10px 12px 8px !important;
+        background: #f0f7ff !important;
+        color: #000 !important;
+        border-bottom: 1px solid #ccc;
+      }
+
+      .sheet-body {
+        padding: 10px 12px 8px !important;
+      }
+
+      .school-bar {
+        gap: 8px;
+        margin-bottom: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+
+      .school-logo {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        display: flex;
+        border: 1px solid #ccc;
+        background: #fff;
+      }
+
+      .school-logo img {
+        width: 32px;
+        height: 32px;
+      }
+
+      .school-kicker {
+        font-size: 0.7rem;
+        margin: 0 0 2px;
+        font-weight: bold;
+      }
+
+      .school-name {
+        font-size: 1rem;
+        margin: 0 0 4px 0;
+      }
+
+      .school-meta {
+        margin-top: 4px;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+
+      .meta-pill {
+        padding: 0.2rem 0.4rem;
+        font-size: 0.7rem;
+        border: 1px solid #999;
+        background: #fff;
+      }
+
+      .print-meta {
+        min-width: 120px;
+        padding: 6px 8px;
+        font-size: 0.8rem;
+        border: 1px solid #999;
+        background: #fff;
+        margin-left: auto;
+      }
+
+      .print-meta-label {
+        font-size: 0.65rem;
+        margin-bottom: 1px;
+        font-weight: bold;
+      }
+
+      .print-meta-value {
+        font-size: 0.8rem;
+        margin-bottom: 4px;
+      }
+
+      .student-hero {
+        display: grid;
+        grid-template-columns: 70px 1fr;
+        gap: 10px;
+        margin-top: 10px;
+        align-items: center;
+      }
+
+      .hero-stat {
+        display: none;
+      }
+
+      .student-photo {
+        width: 70px;
+        height: 70px;
+        border-radius: 10px;
+        border: 1px solid #999;
+        background: #fff;
+      }
+
+      .student-name {
+        font-size: 1.2rem;
+        margin: 0 0 4px 0;
+        font-weight: bold;
+      }
+
+      .student-subtitle {
+        display: none;
+      }
+
+      .student-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 4px;
+      }
+
+      .student-tag {
+        padding: 0.2rem 0.5rem;
+        font-size: 0.7rem;
+        border: 1px solid #999;
+        background: #fff;
+      }
+
+      /* Nouvelle mise en page compacte pour les sections */
+      .section-grid {
+        display: block;
+        margin-top: 10px;
+      }
+
+      .info-card {
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+        background: #fff;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .card-title-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 6px;
+        align-items: start;
+      }
+
+      .card-icon {
+        display: none;
+      }
+
+      .card-title {
+        font-size: 0.9rem;
+        margin: 0 0 4px 0;
+        font-weight: bold;
+        color: #333;
+      }
+
+      .card-subtitle {
+        display: none;
+      }
+
+      /* Disposition des détails en deux colonnes à côté du titre */
+      .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 4px 8px;
+        font-size: 0.8rem;
+      }
+
+      .detail-item {
+        display: grid;
+        grid-template-columns: 1fr 1.5fr;
+        gap: 6px;
+        align-items: start;
+        margin-bottom: 4px;
+      }
+
+      .detail-label {
+        font-size: 0.75rem;
+        margin: 0;
+        color: #666;
+        text-align: right;
+        font-weight: 600;
+        padding-right: 4px;
+        border-right: 1px solid #eee;
+      }
+
+      .detail-value {
+        font-size: 0.8rem;
+        margin: 0;
+        color: #000;
+        line-height: 1.2;
+        word-break: break-word;
+      }
+
+      .full-span {
+        grid-column: 1 / -1;
+      }
+
+      .full-span .detail-label {
+        grid-column: 1;
+      }
+
+      .full-span .detail-value {
+        grid-column: 2;
+      }
+
+      .status-chip {
+        padding: 0.15rem 0.4rem;
+        font-size: 0.7rem;
+        border-radius: 12px;
+        display: inline-block;
+      }
+
+      .sheet-footer {
+        margin-top: 10px;
+        padding-top: 8px;
+        font-size: 0.75rem;
+        border-top: 1px dashed #999;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .footer-strong {
+        font-size: 0.8rem;
+        font-weight: bold;
+      }
+
+      /* Supprimer les éléments décoratifs */
+      .sheet-header::after,
+      .student-fallback {
+        display: none;
+      }
+
+      /* Optimisation pour éviter les sauts de page */
+      .info-card,
+      .student-photo {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="page-actions no-print">
+      <a class="btn btn-outline-secondary" href="{% url 'students:eleve_list' %}">
+        <i class="bi bi-arrow-left me-2"></i>Retour a la liste
+      </a>
+      <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" href="{% url 'students:eleve_update' eleve.id %}">
+          <i class="bi bi-pencil-square me-2"></i>Modifier
+        </a>
+        <button class="btn btn-primary" type="button" onclick="window.print()">
+          <i class="bi bi-printer me-2"></i>Imprimer la fiche
+        </button>
+      </div>
+    </div>
+
+    <article class="sheet">
+      <header class="sheet-header">
+        <div class="school-bar">
+          <div class="school-brand">
+            <div class="school-logo">
+              {% if ecole_active.logo %}
+                <img src="{{ ecole_active.logo.url }}" alt="Logo ecole">
+              {% else %}
+                <i class="bi bi-mortarboard-fill fs-2"></i>
+              {% endif %}
+            </div>
+            <div>
+              <p class="school-kicker">Dossier administratif de l'eleve</p>
+              <h1 class="school-name">{{ ecole_active.nom_ecole|default:"Smart Educka" }}</h1>
+              <div class="school-meta">
+                <span class="meta-pill"><i class="bi bi-upc-scan"></i> Matricule {{ eleve.matricule }}</span>
+                <span class="meta-pill"><i class="bi bi-diagram-3"></i> {{ eleve.classe.niveau.libelle|default:eleve.niveau|default:"Niveau non renseigne" }}</span>
+                <span class="meta-pill"><i class="bi bi-people"></i> {{ eleve.classe.libelle|default:"Classe non renseignee" }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="print-meta">
+            <span class="print-meta-label">Annee scolaire</span>
+            <span class="print-meta-value">
+              {% if eleve.classe and eleve.classe.annee_scolaire %}
+                {{ eleve.classe.annee_scolaire.libelle }}
+              {% elif annee_active %}
+                {{ annee_active.libelle }}
+              {% else %}
+                -
+              {% endif %}
+            </span>
+          </div>
+        </div>
+
+        <div class="student-hero">
+          <div class="student-photo">
+            {% if eleve.photo %}
+              <img src="{{ eleve.photo.url }}" alt="Photo de {{ eleve.nom }} {{ eleve.prenoms }}">
+            {% else %}
+              <div class="student-fallback">
+                {{ eleve.nom|slice:":1" }}{{ eleve.prenoms|slice:":1" }}
+              </div>
+            {% endif %}
+          </div>
+
+          <div>
+            <h2 class="student-name">{{ eleve.nom }} {{ eleve.prenoms }}</h2>
+            <p class="student-subtitle">
+            </p>
+            <div class="student-tags">
+              <span class="student-tag">
+                {% if eleve.sexe %}{{ eleve.get_sexe_display }}{% else %}Sexe non renseigne{% endif %}
+              </span>
+              <span class="student-tag">
+                {% if eleve.statut %}{{ eleve.get_statut_display }}{% else %}Statut non renseigne{% endif %}
+              </span>
+              <span class="student-tag">
+                {% if eleve.regime %}{{ eleve.get_regime_display }}{% else %}Regime non renseigne{% endif %}
+              </span>
+            </div>
+          </div>
+
+          <div class="hero-stat">
+            <span class="hero-stat-label">Age</span>
+            <span class="hero-stat-value">
+              {% if age %}{{ age }} ans{% else %}-{% endif %}
+            </span>
+            <span class="hero-stat-label">Scolarite</span>
+            <span class="hero-stat-value">{{ eleve.montant_scolarite|floatformat:0 }} F CFA</span>
+            <span class="hero-stat-label">LV2</span>
+            <span class="hero-stat-value">{{ eleve.lv2|default:"-" }}</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="sheet-body">
+        <section class="section-grid">
+          <section class="info-card">
+            <div class="card-title-row">
+              <div>
+                <span class="card-icon"><i class="bi bi-person-badge"></i></span>
+                <h3 class="card-title">Identite de l'eleve</h3>
+                <p class="card-subtitle">Informations personnelles et coordonnees principales.</p>
+              </div>
+              <div class="detail-grid">
+                <div class="detail-item">
+                  <span class="detail-label">Matricule</span>
+                  <span class="detail-value">{{ eleve.matricule }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Sexe</span>
+                  <span class="detail-value">{% if eleve.sexe %}{{ eleve.get_sexe_display }}{% else %}-{% endif %}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Date de naissance</span>
+                  <span class="detail-value">{{ eleve.date_naissance|date:"d/m/Y"|default:"-" }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Lieu de naissance</span>
+                  <span class="detail-value">{{ eleve.lieu_naissance|default:"-" }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Telephone</span>
+                  <span class="detail-value">{{ eleve.telephone1|default:"-" }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Email</span>
+                  <span class="detail-value">{{ eleve.email|default:"-" }}</span>
+                </div>
+                <div class="detail-item full-span">
+                  <span class="detail-label">Domicile</span>
+                  <span class="detail-value">{{ eleve.domicile_eleve|default:"-" }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Nationalite</span>
+                  <span class="detail-value">{{ eleve.nationalite|default:"-" }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Localite</span>
+                  <span class="detail-value">{{ eleve.localite|default:"-" }}</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="info-card card-highlight">
+            <div class="card-title-row">
+              <div>
+                <span class="card-icon"><i class="bi bi-journal-richtext"></i></span>
+                <h3 class="card-title">Situation scolaire</h3>
+                <p class="card-subtitle">Classe, statut scolaire et references de rattachement.</p>
+              </div>
+              <div class="detail-grid">
+                <div class="detail-item">
+                  <span class="detail-label">Classe</span>
+                  <span class="detail-value">{{ eleve.classe.libelle|default:"-" }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Niveau</span>
+                  <span class="detail-value">{{ eleve.classe.niveau.libelle|default:eleve.niveau|default:"-" }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Annee scolaire</span>
+                  <span class="detail-value">
+                    {% if eleve.classe and eleve.classe.annee_scolaire %}
+                      {{ eleve.classe.annee_scolaire.libelle }}
+                    {% elif annee_active %}
+                      {{ annee_active.libelle }}
+                    {% else %}
+                      -
+                    {% endif %}
+                  </span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Montant scolarite</span>
+                  <span class="detail-value">{{ eleve.montant_scolarite|floatformat:0 }} F CFA</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Statut</span>
+                  <span class="detail-value">
+                    {% if eleve.statut == "AFFECTE" or eleve.statut == "PRISE_CHARGE_A" %}
+                      <span class="status-chip success"><i class="bi bi-check-circle-fill"></i>{{ eleve.get_statut_display }}</span>
+                    {% elif eleve.statut == "NON_AFFECTE" or eleve.statut == "PRISE_CHARGE_NA" %}
+                      <span class="status-chip danger"><i class="bi bi-exclamation-circle-fill"></i>{{ eleve.get_statut_display }}</span>
+                    {% elif eleve.statut %}
+                      <span class="status-chip"><i class="bi bi-dot"></i>{{ eleve.get_statut_display }}</span>
+                    {% else %}
+                      <span class="detail-value is-muted">-</span>
+                    {% endif %}
+                  </span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Qualite</span>
+                  <span class="detail-value">{% if eleve.qualite %}{{ eleve.get_qualite_display }}{% else %}-{% endif %}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Regime</span>
+                  <span class="detail-value">{% if eleve.regime %}{{ eleve.get_regime_display }}{% else %}-{% endif %}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">LV2</span>
+                  <span class="detail-value">{{ eleve.lv2|default:"-" }}</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="info-card">
+            <div class="card-title-row">
+              <span class="card-icon"><i class="bi bi-people"></i></span>
+              <div>
+                <h3 class="card-title">Parents</h3>
+                <p class="card-subtitle">Informations declarees pour le pere et la mere.</p>
+              </div>
+            </div>
+            <div class="detail-grid">
+              <div class="detail-item">
+                <span class="detail-label">Nom du pere</span>
+                <span class="detail-value">{{ eleve.nom_pere|default:"-" }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Telephone du pere</span>
+                <span class="detail-value">{{ eleve.telephone_pere|default:"-" }}</span>
+              </div>
+              <div class="detail-item full-span">
+                <span class="detail-label">Domicile du pere</span>
+                <span class="detail-value">{{ eleve.domicile_pere|default:"-" }}</span>
+              </div>
+              <div class="detail-item full-span">
+                <span class="detail-label">Origine du pere</span>
+                <span class="detail-value">{{ eleve.origine_pere|default:"-" }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Nom de la mere</span>
+                <span class="detail-value">{{ eleve.nom_mere|default:"-" }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Telephone de la mere</span>
+                <span class="detail-value">{{ eleve.telephone_mere|default:"-" }}</span>
+              </div>
+              <div class="detail-item full-span">
+                <span class="detail-label">Domicile de la mere</span>
+                <span class="detail-value">{{ eleve.domicile_mere|default:"-" }}</span>
+              </div>
+              <div class="detail-item full-span">
+                <span class="detail-label">Origine de la mere</span>
+                <span class="detail-value">{{ eleve.origine_mere|default:"-" }}</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="info-card">
+            <div class="card-title-row">
+              <span class="card-icon"><i class="bi bi-person-vcard"></i></span>
+              <div>
+                <h3 class="card-title">Responsables et representant legal</h3>
+                <p class="card-subtitle">Contacts a joindre pour le suivi et les formalites administratives.</p>
+              </div>
+            </div>
+            <div class="detail-grid">
+              <div class="detail-item">
+                <span class="detail-label">Responsable scolarite</span>
+                <span class="detail-value">{{ eleve.nom_responsable|default:"-" }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Lien parental</span>
+                <span class="detail-value">{{ eleve.lien_parental_responsable|default:"-" }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Telephone 1</span>
+                <span class="detail-value">{{ eleve.telephone_responsable1|default:"-" }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Telephone 2</span>
+                <span class="detail-value">{{ eleve.telephone_responsable2|default:"-" }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Representant legal</span>
+                <span class="detail-value">{{ eleve.nom_representant|default:"-" }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Lien au representant</span>
+                <span class="detail-value">{{ eleve.lien_parental_representant|default:"-" }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Telephone representant</span>
+                <span class="detail-value">{{ eleve.telephone_representant|default:"-" }}</span>
+              </div>
+              <div class="detail-item full-span">
+                <span class="detail-label">Domicile representant</span>
+                <span class="detail-value">{{ eleve.domicile_representant|default:"-" }}</span>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <footer class="sheet-footer">
+          <div>
+            Document genere pour consultation et impression.
+            <span class="footer-strong">{{ ecole_active.nom_ecole|default:"Smart Educka" }}</span>
+          </div>
+          <div class="text-end">
+            Dossier mis a jour le {{ eleve.date_modification|date:"d/m/Y a H:i" }}
+            <span class="footer-strong">Fiche eleve officielle</span>
+          </div>
+        </footer>
+      </div>
+    </article>
+  </div>
+</body>
+</html>

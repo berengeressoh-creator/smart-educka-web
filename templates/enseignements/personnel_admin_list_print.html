@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Liste du personnel administratif</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    body { margin: 0; font-family: "Times New Roman", serif; color: #111; }
+    .print-tools { margin-bottom: 10px; }
+    .sheet { width: 100%; }
+    .header-top { width: 100%; border-collapse: collapse; }
+    .header-top td { vertical-align: top; }
+    .center { text-align: center; }
+    .right { text-align: right; }
+    .title { font-size: 18px; font-weight: 700; text-align: center; margin: 24px 0 10px; }
+    .school-band { margin: 8px 0 10px; background: #c8c8c8; color: #fff; border: 1px solid #8f8f8f; border-radius: 7px; padding: 4px 12px; font-weight: 700; display: grid; grid-template-columns: 140px 1fr 220px; gap: 12px; align-items: center; }
+    .meta-line { font-size: 13px; }
+    .logo { max-width: 86px; max-height: 70px; }
+    .filters { margin: 12px 0 16px; font-size: 13px; }
+    table.listing { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    table.listing th, table.listing td { border: 1px solid #111; padding: 6px 8px; font-size: 12px; vertical-align: top; }
+    table.listing th { background: #f2dfcf; font-size: 13px; }
+    .photo {
+      width: 40px;
+      height: 40px;
+      border: 1px solid #999;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+    }
+    .photo-fallback {
+      width: 40px;
+      height: 40px;
+      border: 1px solid #999;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #666;
+      font-size: 11px;
+    }
+    @media print { .print-tools { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="print-tools">
+    <button type="button" onclick="window.print()">Imprimer</button>
+  </div>
+
+  <div class="sheet">
+    <table class="header-top">
+      <tr>
+        <td style="width: 18%;">
+          {% if ecole.logo %}<img src="{{ ecole.logo.url }}" alt="logo" class="logo">{% endif %}
+        </td>
+        <td class="center" style="width: 46%;">
+          <div style="font-size: 14px; font-weight: 700;">MINISTERE DE L'EDUCATION NATIONALE ET DE L'ALPHABETISATION</div>
+          <div class="meta-line">DREN : {{ ecole.dren|default:"-" }}</div>
+          <div class="meta-line" style="font-weight: 700;">{{ ecole.nom_ecole|upper }}</div>
+        </td>
+        <td class="center" style="width: 36%;">
+          <div style="font-size: 14px; font-weight: 700;">{{ ecole.entete_ligne1 }}</div>
+          <div class="meta-line">{{ ecole.entete_ligne2 }}</div>
+          <div class="meta-line">Code : {{ ecole.code_ecole|default:"-" }} &nbsp;&nbsp; Statut : {{ ecole.get_statut_ecole_display }}</div>
+        </td>
+      </tr>
+    </table>
+
+    <div class="school-band">
+      <span>{{ ecole.sigle_ecole|default:ecole.nom_reduit|default:"-" }}</span>
+      <span class="center">{{ ecole.contacts_telephoniques|default:ecole.adresse_postale|default:"-" }}</span>
+      <span class="right">Année scolaire : {{ selected_annee.libelle|default:"-" }}</span>
+    </div>
+
+    <div class="right meta-line">Imprimé par : {{ printed_by }} , le {{ printed_at|date:"d/m/Y" }} à {{ printed_at|time:"H:i" }}</div>
+
+    <div class="title">LISTE DU PERSONNEL ADMINISTRATIF</div>
+
+    <div class="filters">
+      <strong>Année scolaire :</strong> {{ selected_annee.libelle|default:"-" }}
+    </div>
+
+    <table class="listing">
+      <thead>
+        <tr>
+          <th style="width: 5%;">#</th>
+          <th style="width: 8%;">Photo</th>
+          <th style="width: 14%;">Matricule</th>
+          <th style="width: 34%;">Nom complet</th>
+          <th style="width: 22%;">Fonction</th>
+          <th style="width: 17%;">Contact</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in personnels %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>
+              {% if p.photo_personnel %}
+                <img src="{{ p.photo_personnel.url }}" alt="Photo" class="photo">
+              {% else %}
+                <span class="photo-fallback">-</span>
+              {% endif %}
+            </td>
+            <td>{{ p.matricule_personnel }}</td>
+            <td>{{ p.nom_personnel }} {{ p.prenoms_personnel }}</td>
+            <td>{{ p.fonction_admin.libelle_fonction|default:"-" }}</td>
+            <td>{{ p.telephone_personnel1|default:"-" }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="center">Aucun personnel administratif pour cette année scolaire.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

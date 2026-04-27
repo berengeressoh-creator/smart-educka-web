@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Modalité{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Modalité</h1>
+
+<div class="card">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn-primary">Enregistrer</button>
+      <a class="btn btn-outline-secondary" href="{% url 'paiements:modalite_list' scolarite.id %}">Retour</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,743 @@
+{% extends "base.html" %}
+{% block title %}Listes eleves{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  {% if not print_mode %}
+    <div class="d-flex align-items-center justify-content-between mb-3 no-print">
+      <div>
+        <h4 class="mb-1 fw-bold"><i class="bi bi-list-ul me-2"></i>{{ vue_label }}</h4>
+        <div class="text-muted small">
+          {% if annee_active %}
+            Annee active : <strong>{{ annee_active.libelle }}</strong>
+          {% else %}
+            <strong>Aucune annee active</strong>
+          {% endif %}
+        </div>
+        <div class="text-muted small">Affichage: eleves actifs uniquement.</div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-secondary" type="button" onclick="printListeFiltree()">
+          <i class="bi bi-printer me-1"></i>Imprimer la liste
+        </button>
+        <a class="btn btn-outline-danger"
+           href="{% url 'students:eleves_stats_pdf' %}?vue={{ vue }}&annee={{ annee_id }}&niveau={{ niveau_id }}&classe={{ classe_id }}&statut={{ statut }}&localite={{ localite }}&lv2={{ lv2 }}&date_debut={{ date_debut }}&date_fin={{ date_fin }}">
+          <i class="bi bi-file-earmark-pdf me-1"></i>Exporter PDF
+        </a>
+      </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-3 no-print">
+      <div class="card-header bg-light fw-semibold">
+        <i class="bi bi-funnel me-2"></i>Filtres de liste
+      </div>
+      <div class="card-body">
+        <form method="get" id="eleves-stats-filters-form" class="row g-3 align-items-end">
+          <input type="hidden" name="vue" value="{{ vue }}">
+
+          <div class="col-lg-2 col-md-4">
+            <label class="form-label fw-semibold">Annee</label>
+            <select name="annee" id="eleves-stats-annee" class="form-select">
+              <option value="">Toutes les annees</option>
+              {% for a in annees %}
+                <option value="{{ a.id }}" {% if annee_id|stringformat:"s" == a.id|stringformat:"s" %}selected{% endif %}>{{ a.libelle }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-lg-2 col-md-4">
+            <label class="form-label fw-semibold">Niveau</label>
+            <select name="niveau" id="eleves-stats-niveau" class="form-select">
+              <option value="">Tous les niveaux</option>
+              {% for n in niveaux %}
+                <option value="{{ n.id }}" {% if niveau_id|stringformat:"s" == n.id|stringformat:"s" %}selected{% endif %}>{{ n.libelle }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-lg-2 col-md-4">
+            <label class="form-label fw-semibold">Classe</label>
+            <select name="classe" id="eleves-stats-classe" class="form-select">
+              <option value="">Toutes les classes</option>
+              {% for c in classes %}
+                <option value="{{ c.id }}" {% if classe_id|stringformat:"s" == c.id|stringformat:"s" %}selected{% endif %}>
+                  {{ c.annee_scolaire.libelle }} - {{ c.niveau.libelle }} - {{ c.libelle }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          {% if vue == "statut" %}
+            <div class="col-lg-3 col-md-4">
+              <label class="form-label fw-semibold">Statut</label>
+              <select name="statut" class="form-select">
+                <option value="">Tous les statuts</option>
+                {% for value, label in statut_choices %}
+                  <option value="{{ value }}" {% if statut == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+
+          {% if vue == "localite" %}
+            <div class="col-lg-3 col-md-4">
+              <label class="form-label fw-semibold">Localite</label>
+              <select name="localite" class="form-select">
+                <option value="">Toutes les localites</option>
+                {% for lib in localites %}
+                  <option value="{{ lib }}" {% if localite == lib %}selected{% endif %}>{{ lib }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+
+          {% if vue == "lv2" %}
+            <div class="col-lg-3 col-md-4">
+              <label class="form-label fw-semibold">LV2</label>
+              <select name="lv2" class="form-select">
+                <option value="">Toutes les LV2</option>
+                {% for lib in lv2_choices %}
+                  <option value="{{ lib }}" {% if lv2 == lib %}selected{% endif %}>{{ lib }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+
+          {% if vue == "inscription_periode" %}
+            <div class="col-lg-3 col-md-4">
+              <label class="form-label fw-semibold">Date de debut</label>
+              <input type="date" name="date_debut" class="form-control" value="{{ date_debut }}">
+            </div>
+            <div class="col-lg-3 col-md-4">
+              <label class="form-label fw-semibold">Date de fin</label>
+              <input type="date" name="date_fin" class="form-control" value="{{ date_fin }}">
+            </div>
+          {% endif %}
+
+          <div class="col-12 d-flex gap-2">
+            <button class="btn btn-primary" type="submit">
+              <i class="bi bi-search me-1"></i>Afficher
+            </button>
+            <a class="btn btn-outline-secondary" href="{% url 'students:eleves_stats' %}?vue={{ vue }}">
+              <i class="bi bi-arrow-clockwise me-1"></i>Reinitialiser
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+  {{ classes_options|json_script:"eleves-stats-classes-data" }}
+
+  <div id="print-zone" class="card shadow-sm border-0">
+    <div class="card-body">
+      {% if print_mode and vue != "recap" %}
+        <div class="class-print-head mb-2">
+          <div class="class-print-top">
+            <div class="print-col print-col-logo">
+              {% if ecole_active and ecole_active.logo %}
+                <img src="{{ ecole_active.logo.url }}" alt="Logo ecole" class="print-ecole-logo">
+              {% endif %}
+            </div>
+            <div class="print-col print-col-center">
+              <div class="print-main-line text-uppercase">{{ ecole_active.entete_ligne3|default:"MINISTERE DE L'EDUCATION NATIONALE ET DE L'ALPHABETISATION" }}</div>
+              <div class="print-sub-line">DREN : {{ ecole_active.dren|default:"-" }}</div>
+              <div class="print-sub-line text-uppercase">{{ ecole_active.nom_ecole }}</div>
+            </div>
+            <div class="print-col print-col-right">
+              <div class="print-main-line">{{ ecole_active.entete_ligne1|default:"Republique de Cote d'Ivoire" }}</div>
+              <div class="print-sub-line">{{ ecole_active.entete_ligne2|default:"Union - Discipline - Travail" }}</div>
+              <div class="print-sub-line">*********</div>
+              <div class="print-sub-line">
+                <span>Code : <strong>{{ ecole_active.code_ecole|default:"-" }}</strong></span>
+                <span class="ms-2">Statut : <strong>{{ ecole_active.get_statut_ecole_display|default:"-" }}</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="print-bande">
+            <div class="print-bande-col">{{ ecole_active.sigle_ecole|default:"CPMAB" }}</div>
+            <div class="print-bande-col text-center">{{ ecole_active.contacts_telephoniques|default:"-" }}</div>
+            <div class="print-bande-col text-end">
+              Annee Scolaire :
+              {% if selected_annee %}
+                {{ selected_annee.libelle }}
+              {% elif annee_active %}
+                {{ annee_active.libelle }}
+              {% else %}
+                {{ ecole_active.annee_scolaire|default:"-" }}
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="print-user-line text-end">
+            Imprime par :
+            {% with full_name=request.user.get_full_name %}
+              {% if full_name %}{{ full_name }}{% else %}{{ request.user.username }}{% endif %}
+            {% endwith %}
+            , le {% now "d/m/Y" %}
+          </div>
+
+          <div class="print-title text-center">LISTE DE CLASSE</div>
+
+          <div class="print-meta-grid">
+            <div class="print-meta-left">
+              <div>Année Scolaire : <strong>
+                {% if selected_annee %}
+                  {{ selected_annee.libelle }}
+                {% elif annee_active %}
+                  {{ annee_active.libelle }}
+                {% else %}
+                  {{ ecole_active.annee_scolaire|default:"-" }}
+                {% endif %}
+              </strong></div>
+              <div>Classe : <strong>{% if selected_classe %}{{ selected_classe.libelle }}{% else %}Toutes classes{% endif %}</strong></div>
+            </div>
+
+            <table class="print-effectifs">
+              <thead>
+                <tr><th colspan="3">Effectifs</th></tr>
+                <tr>
+                  <th>Total</th>
+                  <th>Filles</th>
+                  <th>Garçons</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>{{ effectif_total }}</td>
+                  <td>{{ effectif_filles }}</td>
+                  <td>{{ effectif_garcons }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% else %}
+        <div class="print-only print-header mb-2">
+          <div class="d-flex justify-content-between align-items-end">
+            <div>
+              <div class="fw-bold">{{ ecole_active.nom_ecole|default:"Smart Educka" }}</div>
+              <div class="small">{{ vue_label }}</div>
+            </div>
+            <div class="text-end small">
+              <div class="fw-semibold">Total : {{ total_filtre }}</div>
+              <div>Imprime le {% now "d/m/Y H:i" %}</div>
+            </div>
+          </div>
+          <hr class="my-2">
+        </div>
+      {% endif %}
+
+      <div class="d-flex justify-content-between align-items-center mb-2 no-print">
+        <div class="fw-semibold">Total : {{ total_filtre }}</div>
+        <button class="btn btn-sm btn-outline-secondary" type="button" onclick="printListeFiltree()">
+          <i class="bi bi-printer me-1"></i>Imprimer
+        </button>
+      </div>
+
+      {% if vue == "recap" %}
+        <div class="row g-3">
+          <div class="col-lg-6">
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Niveau</th>
+                    <th class="text-end">Total</th>
+                    <th class="text-end">Filles</th>
+                    <th class="text-end">Garcons</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in recap_niveau %}
+                    <tr>
+                      <td>{{ row.classe__niveau__libelle|default:"-" }}</td>
+                      <td class="text-end fw-semibold">{{ row.total }}</td>
+                      <td class="text-end">{{ row.filles }}</td>
+                      <td class="text-end">{{ row.garcons }}</td>
+                    </tr>
+                  {% empty %}
+                    <tr><td colspan="4" class="text-center text-muted py-4">Aucune donnee.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Niveau</th>
+                    <th>Classe</th>
+                    <th class="text-end">Total</th>
+                    <th class="text-end">Filles</th>
+                    <th class="text-end">Garcons</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in recap_classe %}
+                    <tr>
+                      <td>{{ row.classe__niveau__libelle|default:"-" }}</td>
+                      <td>{{ row.classe__libelle|default:"-" }}</td>
+                      <td class="text-end fw-semibold">{{ row.total }}</td>
+                      <td class="text-end">{{ row.filles }}</td>
+                      <td class="text-end">{{ row.garcons }}</td>
+                    </tr>
+                  {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">Aucune donnee.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 table-eleves-list {% if print_mode %}table-print-class{% endif %}">
+            <thead class="{% if print_mode %}thead-print-class{% else %}table-light{% endif %}">
+              {% if print_mode and vue != "recap" %}
+                <tr>
+                  <th>No</th>
+                  <th>Matricule</th>
+                  <th>Nom et Prénoms</th>
+                  <th>Statut</th>
+                  <th>Sexe</th>
+                  <th>Photo</th>
+                </tr>
+              {% else %}
+                <tr>
+                  <th>No</th>
+                  <th>Matricule</th>
+                  <th>Nom et prenoms</th>
+                  <th>Sexe</th>
+                  <th>Statut</th>
+                  <th>LV2</th>
+                  <th>Localite</th>
+                  <th>Classe</th>
+                  <th>Niveau</th>
+                  <th>Annee</th>
+                </tr>
+              {% endif %}
+            </thead>
+            <tbody>
+              {% for e in eleves %}
+                {% if print_mode and vue != "recap" %}
+                  <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ e.matricule|default:"-" }}</td>
+                    <td class="fw-semibold">{{ e.nom }} {{ e.prenoms }}</td>
+                    <td>
+                      {% if e.statut == "AFFECTE" or e.statut == "PRISE_CHARGE_A" %}
+                        Aff
+                      {% elif e.statut == "NON_AFFECTE" or e.statut == "PRISE_CHARGE_NA" %}
+                        Naff
+                      {% else %}
+                        -
+                      {% endif %}
+                    </td>
+                    <td>{{ e.sexe|default:"-" }}</td>
+                    <td>
+                      {% if e.photo %}
+                        <img src="{{ e.photo.url }}" alt="Photo {{ e.nom }}" class="print-eleve-photo">
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ e.matricule|default:"-" }}</td>
+                    <td class="fw-semibold">{{ e.nom }} {{ e.prenoms }}</td>
+                    <td>{{ e.sexe|default:"-" }}</td>
+                    <td>
+                      {% if e.statut == "AFFECTE" or e.statut == "PRISE_CHARGE_A" %}
+                        Aff
+                      {% elif e.statut == "NON_AFFECTE" or e.statut == "PRISE_CHARGE_NA" %}
+                        Naff
+                      {% else %}
+                        -
+                      {% endif %}
+                    </td>
+                    <td>{{ e.lv2|default:"-" }}</td>
+                    <td>{{ e.localite|default:"-" }}</td>
+                    <td>{% if e.classe %}{{ e.classe.libelle }}{% else %}-{% endif %}</td>
+                    <td>{% if e.classe and e.classe.niveau %}{{ e.classe.niveau.libelle }}{% else %}-{% endif %}</td>
+                    <td>{% if e.classe and e.classe.annee_scolaire %}{{ e.classe.annee_scolaire.libelle }}{% else %}-{% endif %}</td>
+                  </tr>
+                {% endif %}
+              {% empty %}
+                <tr>
+                  <td colspan="{% if print_mode and vue != 'recap' %}6{% else %}10{% endif %}" class="text-center text-muted py-4">Aucun eleve trouve pour ces filtres.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      {% if vue != "recap" and not print_mode and page_obj %}
+        <nav class="no-print mt-3">
+          <ul class="pagination justify-content-end mb-0">
+            {% if page_obj.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&vue={{ vue }}&annee={{ annee_id }}&niveau={{ niveau_id }}&classe={{ classe_id }}&statut={{ statut }}&localite={{ localite }}&lv2={{ lv2 }}&date_debut={{ date_debut }}&date_fin={{ date_fin }}">Precedent</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">Precedent</span></li>
+            {% endif %}
+
+            <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+
+            {% if page_obj.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}&vue={{ vue }}&annee={{ annee_id }}&niveau={{ niveau_id }}&classe={{ classe_id }}&statut={{ statut }}&localite={{ localite }}&lv2={{ lv2 }}&date_debut={{ date_debut }}&date_fin={{ date_fin }}">Suivant</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">Suivant</span></li>
+            {% endif %}
+          </ul>
+        </nav>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  const filtersForm = document.getElementById('eleves-stats-filters-form');
+  const anneeFilter = document.getElementById('eleves-stats-annee');
+  const niveauFilter = document.getElementById('eleves-stats-niveau');
+  const classeFilter = document.getElementById('eleves-stats-classe');
+  const classesDataNode = document.getElementById('eleves-stats-classes-data');
+
+  function submitFiltersForm() {
+    if (!filtersForm) {
+      return;
+    }
+
+    if (typeof filtersForm.requestSubmit === 'function') {
+      filtersForm.requestSubmit();
+      return;
+    }
+
+    filtersForm.submit();
+  }
+
+  function updateClasseOptions() {
+    if (!classeFilter || !classesDataNode) {
+      return;
+    }
+
+    const selectedAnnee = anneeFilter ? anneeFilter.value : '';
+    const selectedNiveau = niveauFilter ? niveauFilter.value : '';
+    const selectedClasse = classeFilter.value;
+    const allClasses = JSON.parse(classesDataNode.textContent);
+    const filteredClasses = allClasses.filter(function (classe) {
+      const sameAnnee = !selectedAnnee || classe.annee_id === selectedAnnee;
+      const sameNiveau = !selectedNiveau || classe.niveau_id === selectedNiveau;
+      return sameAnnee && sameNiveau;
+    });
+
+    classeFilter.innerHTML = '';
+
+    const defaultOption = document.createElement('option');
+    defaultOption.value = '';
+    defaultOption.textContent = 'Toutes les classes';
+    classeFilter.appendChild(defaultOption);
+
+    filteredClasses.forEach(function (classe) {
+      const option = document.createElement('option');
+      option.value = classe.id;
+      option.textContent = classe.label;
+      classeFilter.appendChild(option);
+    });
+
+    const classeToujoursValide = filteredClasses.some(function (classe) {
+      return classe.id === selectedClasse;
+    });
+    classeFilter.value = classeToujoursValide ? selectedClasse : '';
+  }
+
+  if (anneeFilter || niveauFilter || classeFilter) {
+    updateClasseOptions();
+    if (anneeFilter) {
+      anneeFilter.addEventListener('change', function () {
+        updateClasseOptions();
+        submitFiltersForm();
+      });
+    }
+    if (niveauFilter) {
+      niveauFilter.addEventListener('change', function () {
+        updateClasseOptions();
+        submitFiltersForm();
+      });
+    }
+    if (classeFilter) {
+      classeFilter.addEventListener('change', function () {
+        submitFiltersForm();
+      });
+    }
+  }
+
+  function printListeFiltree() {
+    const params = new URLSearchParams(window.location.search);
+    params.set('print', '1');
+    params.delete('page');
+    const query = params.toString();
+    const url = `${window.location.pathname}${query ? `?${query}` : ''}`;
+    window.open(url, '_blank', 'noopener');
+  }
+
+  const isPrintMode = "{{ print_mode|yesno:'1,0' }}" === "1";
+  if (isPrintMode) {
+    window.addEventListener('load', function () {
+      window.print();
+    });
+  }
+</script>
+
+<style>
+  .print-only { display: none; }
+  .class-print-head {
+    font-family: "Times New Roman", serif;
+    color: #111827;
+    margin-bottom: 10px;
+  }
+  .class-print-top {
+    display: grid;
+    grid-template-columns: 120px 1fr 280px;
+    gap: 10px;
+    align-items: start;
+  }
+  .print-col-logo {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .print-ecole-logo {
+    max-height: 82px;
+    max-width: 105px;
+    object-fit: contain;
+  }
+  .print-main-line {
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.1;
+  }
+  .print-sub-line {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .print-col-center {
+    text-align: center;
+  }
+  .print-col-right {
+    text-align: center;
+  }
+  .print-bande {
+    margin-top: 8px;
+    background: #c9c9c9;
+    border: 1px solid #8a8a8a;
+    border-radius: 9px;
+    display: grid;
+    grid-template-columns: 1fr 2fr 1.6fr;
+    gap: 8px;
+    padding: 4px 12px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .print-user-line {
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .print-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 10px 0 8px;
+    letter-spacing: .4px;
+  }
+  .print-meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 240px;
+    gap: 14px;
+    align-items: end;
+    margin-bottom: 10px;
+  }
+  .print-meta-left {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .print-meta-left strong {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    margin-left: 8px;
+  }
+  .print-effectifs {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Times New Roman", serif;
+    font-size: 12px;
+    table-layout: fixed;
+  }
+  .print-effectifs th,
+  .print-effectifs td {
+    border: 1px solid #121212;
+    text-align: center;
+    padding: 2px 4px;
+  }
+  .print-effectifs thead tr:first-child th {
+    font-size: 20px;
+    font-weight: 700;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  .print-effectifs tbody td {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .print-effectifs thead tr:nth-child(2) th,
+  .print-effectifs tbody td {
+    width: 33.333%;
+  }
+  .table-print-class {
+    font-family: "Times New Roman", serif;
+    border: 1px solid #111;
+    table-layout: fixed;
+    width: 100%;
+  }
+  .table-print-class > :not(caption) > * > * {
+    border: 1px solid #111;
+  }
+  .thead-print-class > tr > th {
+    background: #e5bfd4;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    white-space: nowrap;
+  }
+  .table-print-class > tbody > tr > td {
+    font-size: 16px;
+    vertical-align: middle;
+    padding: 6px 8px;
+  }
+  .table-print-class > thead > tr > th:nth-child(1),
+  .table-print-class > tbody > tr > td:nth-child(1) {
+    width: 6%;
+  }
+  .table-print-class > thead > tr > th:nth-child(2),
+  .table-print-class > tbody > tr > td:nth-child(2) {
+    width: 18%;
+  }
+  .table-print-class > thead > tr > th:nth-child(3),
+  .table-print-class > tbody > tr > td:nth-child(3) {
+    width: 52%;
+  }
+  .table-print-class > thead > tr > th:nth-child(4),
+  .table-print-class > tbody > tr > td:nth-child(4) {
+    width: 7%;
+    white-space: nowrap;
+  }
+  .table-print-class > thead > tr > th:nth-child(5),
+  .table-print-class > tbody > tr > td:nth-child(5) {
+    width: 7%;
+  }
+  .table-print-class > thead > tr > th:nth-child(6),
+  .table-print-class > tbody > tr > td:nth-child(6) {
+    width: 10%;
+    min-width: 58px;
+    max-width: 58px;
+  }
+  .table-print-class > thead > tr > th:nth-child(6) {
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  .table-print-class > tbody > tr > td:nth-child(6) {
+    padding: 2px;
+  }
+  .table-print-class > tbody > tr > td:nth-child(1),
+  .table-print-class > tbody > tr > td:nth-child(4),
+  .table-print-class > tbody > tr > td:nth-child(5),
+  .table-print-class > tbody > tr > td:nth-child(6) {
+    text-align: center;
+  }
+  .table-eleves-list:not(.table-print-class) > thead > tr > th:nth-child(3),
+  .table-eleves-list:not(.table-print-class) > tbody > tr > td:nth-child(3) {
+    width: 28%;
+  }
+  .table-eleves-list:not(.table-print-class) > thead > tr > th:nth-child(5),
+  .table-eleves-list:not(.table-print-class) > tbody > tr > td:nth-child(5) {
+    width: 7%;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .print-eleve-photo {
+    width: 30px;
+    height: 30px;
+    object-fit: cover;
+    display: block;
+    margin: 0 auto;
+  }
+
+  @media print {
+    .no-print,
+    .app-sidebar,
+    .app-topbar,
+    footer {
+      display: none !important;
+    }
+
+    .container-fluid {
+      padding: 0 !important;
+    }
+
+    .print-only {
+      display: block !important;
+    }
+
+    #print-zone {
+      border: 0 !important;
+      box-shadow: none !important;
+    }
+
+    #print-zone .card-body {
+      padding: 0 !important;
+    }
+
+    .class-print-head {
+      margin-bottom: 6px;
+    }
+
+    #print-zone table {
+      font-size: 10.5px;
+    }
+
+    .print-header {
+      font-size: 11px;
+      line-height: 1.2;
+    }
+
+    /* Ne pas repeter l'en-tete de tableau sur chaque page */
+    #print-zone thead {
+      display: table-row-group !important;
+    }
+
+    #print-zone tr,
+    #print-zone td,
+    #print-zone th {
+      page-break-inside: avoid;
+    }
+
+    /* Evite la repetition automatique de l'en-tete du tableau a chaque page */
+    #print-zone thead tr {
+      break-inside: avoid;
+    }
+  }
+</style>
+{% endblock %}

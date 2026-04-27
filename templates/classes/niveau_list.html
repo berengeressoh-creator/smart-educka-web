@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Niveaux{% endblock %}
+{% block content %}
+<div class="list-page">
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-1 list-title"><span class="title-icon"><i class="bi bi-layers"></i></span>Niveaux</h1>
+    <div class="text-muted small">Ecole: {{ ecole_active.nom_ecole }}</div>
+  </div>
+
+  <a class="btn btn-primary btn-sm" href="{% url 'classes:niveau_create' %}">
+    <i class="bi bi-plus-circle me-1"></i>Ajouter
+  </a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table list-table mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Libelle</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for n in niveaux %}
+          <tr>
+            <td class="fw-semibold">{{ n.libelle }}</td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-action btn-action-edit" href="{% url 'classes:niveau_update' n.pk %}">
+                <i class="bi bi-pencil-square"></i>Modifier
+              </a>
+              <a class="btn btn-sm btn-action btn-action-delete" href="{% url 'classes:niveau_delete' n.pk %}">
+                <i class="bi bi-trash"></i>Supprimer
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="2" class="text-center text-muted py-4">Aucun niveau</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+{% endblock %}

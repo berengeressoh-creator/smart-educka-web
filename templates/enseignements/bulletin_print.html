@@ -1,0 +1,358 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Bulletin - {{ eleve.nom }} {{ eleve.prenoms }}</title>
+  <style>
+    @page { size: A4 portrait; margin: 6mm; }
+    body { margin: 0; font-family: "Times New Roman", serif; font-size: 12px; color: #111; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #333; padding: 3px 5px; vertical-align: top; }
+    .no-border, .no-border td, .no-border th { border: none; }
+    .center { text-align: center; }
+    .right { text-align: right; }
+    .bold { font-weight: 700; }
+    .tiny { font-size: 10px; }
+    .small { font-size: 11px; }
+    .title { font-size: 16px; font-weight: 700; letter-spacing: .3px; }
+    .student-name { font-size: 20px; font-weight: 700; letter-spacing: .2px; text-transform: uppercase; }
+    .mt-1 { margin-top: 4px; }
+    .mt-2 { margin-top: 8px; }
+    .sub-line { padding-left: 16px; font-style: italic; color: #333; }
+    .photo { width: 102px; height: 122px; border: 1px solid #333; object-fit: cover; }
+    .print-tools { margin-bottom: 8px; }
+    .w-16 { width: 16%; }
+    .w-20 { width: 20%; }
+    .w-24 { width: 24%; }
+    .w-30 { width: 35%; }
+    .w-32 { width: 32%; }
+    .w-33 { width: 33%; }
+    .w-34 { width: 34%; }
+    .w-36 { width: 36%; }
+    .w-40 { width: 35%; }
+    .w-41 { width: 30%; }
+    .w-44 { width: 44%; }
+    .w-50 { width: 50%; }
+    .w-60 { width: 60%; }
+    .w-80 { width: 80%; }
+    .h-30 { height: 30px; }
+    .h-40 { height: 40px; }
+    .h-50 { height: 50px; }
+    .h-55 { height: 55px; }
+    .h-80 { height: 80px; }
+    .h-85 { height: 85px; }
+    .h-95 { height: 95px; }
+    .uline { text-decoration: underline; }
+    .rank-general { font-size: 19px; font-weight: 700; }
+    .rank-line { font-size: 18px; font-weight: 700; }
+    .info-label { font-size: 12px; font-weight: 400; }
+    .info-value { font-size: 14px; font-weight: 700; }
+    .matricule-value { font-size: 18px; font-weight: 700; }
+    .bilan-row td {
+      font-weight: 700;
+      font-style: italic;
+      font-size: 13px;
+      border-left: none !important;
+      border-right: none !important;
+    }
+    .bilan-row td:first-child { border-left: 1px solid #333 !important; }
+    .bilan-row td:last-child { border-right: 1px solid #333 !important; }
+    @media print { .print-tools { display: none; } }
+  </style>
+</head>
+<body>
+  {% if not hide_print_button %}
+  <div class="print-tools">
+    <button type="button" onclick="window.print()">Imprimer</button>
+  </div>
+  {% endif %}
+
+  <table>
+    <tr>
+      <td class="center w-30">
+        <div class="bold">MINISTERE DE L'EDUCATION NATIONALE ET DE L'ALPHABETISATION</div>
+        <div class="small">DIRECTION REGIONALE {{ ecole.dren|default:"-" }}</div>
+      </td>
+      <td class="center w-40">
+        <div class="title">BULLETIN DE NOTES TRIMESTRIEL</div>
+        <div class="title">{{ bulletin.periode.libelle }}</div>
+      </td>
+      <td class="center w-41">
+        <div class="bold">{{ ecole.entete_ligne1|upper }}</div>
+        <div class="small">{{ ecole.entete_ligne2 }}</div>
+        <div class="title">Annee Scolaire  {{ bulletin.annee_scolaire.libelle }}</div>
+      </td>
+    </tr>
+  </table>
+
+  <table class="mt-1">
+    <tr>
+      <td class="center w-16">
+        {% if ecole.logo %}
+        <img src="{{ ecole.logo.url }}" alt="logo" style="max-height:60px; max-width:70px;">
+        {% else %}
+        <span class="tiny">LOGO</span>
+        {% endif %}
+      </td>
+      <td class="w-60">
+        <div><span class="bold">Etablissement:</span> {{ ecole.nom_ecole|upper }}</div>
+        <div><span class="bold">Adresse postale:</span> {{ ecole.adresse_postale|default:"-" }}</div>
+        <div><span class="bold">Telephone:</span> {{ ecole.contacts_telephoniques|default:"-" }}</div>
+      </td>
+      <td class="w-24">
+        <div><span class="bold">Code:</span> {{ ecole.code_ecole|default:"-" }}</div>
+        <div><span class="bold">Statut:</span> {{ ecole.get_statut_ecole_display }}</div>
+        <div><span class="bold">E-mail:</span> {{ ecole.email_ecole|default:"-" }}</div>
+      </td>
+    </tr>
+  </table>
+
+  <table class="mt-1">
+    <tr>
+      <td class="w-80">
+        <div class="student-name">{{ eleve.nom }} {{ eleve.prenoms }}</div>
+        <table class="no-border">
+          <tr>
+            <td class="w-30">
+              <div><span class="info-label">Matricule:</span> <span class="matricule-value">{{ eleve.matricule }}</span></div>
+              <div><span class="info-label">Classe:</span> <span class="info-value">{{ classe.libelle }}</span></div>
+              <div><span class="info-label">Effectif:</span> <span class="info-value">{{ effectif }}</span></div>
+            </td>
+            <td class="w-35">
+              <div><span class="info-label">Sexe:</span> <span class="info-value">{% if eleve.sexe == "M" %}M{% else %}F{% endif %}</span></div>
+              <div><span class="info-label">Ne(e) le:</span> <span class="info-value">{{ eleve.date_naissance|date:"d/m/Y"|default:"-" }}</span></div>
+              <div><span class="info-label">Lieu de naissance:</span> <span class="info-value">{{ eleve.lieu_naissance|default:"-" }}</span></div>
+              <div><span class="info-label">Nationalite:</span> <span class="info-value">{{ eleve.nationalite|default:"-" }}</span></div>
+            </td>
+            <td class="w-35">
+              <div><span class="info-label">Redoublant:</span> <span class="info-value">{% if eleve.qualite == "REDOUBLANT" %}Oui{% else %}Non{% endif %}</span></div>
+              <div><span class="info-label">Regime:</span> <span class="info-value">{{ eleve.get_regime_display|default:"-" }}</span></div>
+              <div><span class="info-label">Affecte(e):</span> <span class="info-value">{% if eleve.statut == "AFFECTE" or eleve.statut == "PRISE_CHARGE_A" %}Oui{% else %}Non{% endif %}</span></div>
+            </td>
+          </tr>
+        </table>
+      </td>
+      <td class="center w-20">
+        {% if eleve.photo %}
+        <img src="{{ eleve.photo.url }}" alt="photo eleve" class="photo">
+        {% else %}
+        <div class="photo center" style="line-height:122px;">PHOTO</div>
+        {% endif %}
+      </td>
+    </tr>
+  </table>
+
+  <table class="mt-1">
+    <thead>
+      <tr>
+        <th rowspan="2" class="w-36 center">DISCIPLINES</th>
+        <th colspan="4" class="center">TRIMESTRE</th>
+        {% if is_third_trimester %}
+        <th colspan="2" class="center">ANNUEL</th>
+        {% endif %}
+        <th rowspan="2" class="center">APPRECIATION</th>
+        <th rowspan="2" class="center">PROFESSEUR<br>NOM ET SIGNATURE</th>
+      </tr>
+      <tr>
+        <th class="center">MOY/20</th>
+        <th class="center">COEF</th>
+        <th class="center">MOY COEF</th>
+        <th class="center">RANG</th>
+        {% if is_third_trimester %}
+        <th class="center">MOY</th>
+        <th class="center">RANG</th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for section in regroupement_sections %}
+      {% for row in section.rows %}
+      <tr>
+        <td class="bold">{{ row.matiere }}</td>
+        <td class="right">{{ row.moy|floatformat:2 }}</td>
+        <td class="center">{{ row.coef|floatformat:0 }}</td>
+        <td class="right">{{ row.moy_coef|floatformat:2 }}</td>
+        <td class="center">{% if not row.no_rank %}{{ row.rang|default:"-" }}{% if row.rang %}e{% endif %}{% endif %}</td>
+        {% if is_third_trimester %}
+        <td class="right">{% if row.annual_moy is not None %}{{ row.annual_moy|floatformat:2 }}{% else %}-{% endif %}</td>
+        <td class="center">{% if not row.no_rank %}{{ row.annual_rang|default:"-" }}{% if row.annual_rang %}e{% endif %}{% endif %}</td>
+        {% endif %}
+        <td>{{ row.appreciation|default:"" }}</td>
+        {% if row.merge_prof %}
+        <td rowspan="{{ row.prof_rowspan }}">{{ row.prof|default:"" }}</td>
+        {% else %}
+        <td>{{ row.prof|default:"" }}</td>
+        {% endif %}
+      </tr>
+      {% for s in row.subs %}
+      <tr>
+        <td class="sub-line">{{ s.soumatiere }}</td>
+        <td class="right">{{ s.moy|floatformat:2 }}</td>
+        <td class="center">{{ s.coef|floatformat:0 }}</td>
+        <td class="right">{{ s.moy_coef|floatformat:2 }}</td>
+        <td class="center">{{ s.rang|default:"-" }}{% if s.rang %}e{% endif %}</td>
+        {% if is_third_trimester %}
+        <td class="right">{% if s.annual_moy is not None %}{{ s.annual_moy|floatformat:2 }}{% else %}-{% endif %}</td>
+        <td class="center">{{ s.annual_rang|default:"-" }}{% if s.annual_rang %}e{% endif %}</td>
+        {% endif %}
+        <td>{{ s.appreciation|default:"" }}</td>
+        {% if not row.merge_prof %}
+        <td>{{ s.prof|default:"" }}</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+      {% endfor %}
+      <tr class="bilan-row">
+        <td class="bold">{{ section.bilan_label }}</td>
+        <td class="right">{% if section.bilan.moy is not None %}{{ section.bilan.moy|floatformat:2 }}{% else %}-{% endif %}</td>
+        <td class="center">{{ section.bilan.coef|floatformat:0 }}</td>
+        <td class="right">{{ section.bilan.moy_coef|floatformat:2 }}</td>
+        {% if is_third_trimester %}
+        <td></td>
+        <td class="right">{% if section.bilan.annual_moy is not None %}{{ section.bilan.annual_moy|floatformat:2 }}{% else %}-{% endif %}</td>
+        <td colspan="3"></td>
+        {% else %}
+        <td colspan="3"></td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+      <tr>
+        <td class="right bold">TOTAUX</td>
+        <td></td>
+        <td class="center bold">{{ total_coef|floatformat:0 }}</td>
+        <td class="right bold">{{ total_moy_coef|floatformat:2 }}</td>
+        {% if is_third_trimester %}
+        <td colspan="5"></td>
+        {% else %}
+        <td colspan="3"></td>
+        {% endif %}
+      </tr>
+    </tbody>
+  </table>
+
+  <table class="mt-2">
+    <tr>
+      <th colspan="3" class="center">BILAN DU {{ bulletin.periode.libelle|upper }}</th>
+    </tr>
+    <tr>
+      <td class="w-30">
+        <div class="bold center">Assiduite</div>
+        <table>
+          <tr><td>Total d'heures d'absence</td><td class="center">{{ bulletin.heure_total_absence|floatformat:0 }}</td></tr>
+          <tr><td>Justifiees</td><td class="center">{{ bulletin.heure_justifiees|floatformat:0 }}</td></tr>
+          <tr><td>Non justifiees</td><td class="center">{{ bulletin.heure_non_justifiees|floatformat:0 }}</td></tr>
+        </table>
+      </td>
+      <td class="w-36">
+        <div class="bold center">Moyenne Trimestrielle</div>
+        <div class="center" style="font-size:35px; line-height:1.1; margin-top:8px;"><span class="bold">{{ bulletin.moy_generale|floatformat:2 }}</span> /20</div>
+        <div class="center rank-line">Rang: <span class="rank-general">{{ bulletin.rang_general|default:"-" }}{% if bulletin.rang_general %}e{% endif %}</span> sur {{ effectif }}</div>
+      </td>
+      <td class="w-34">
+        <div class="bold center">Resultats de la classe</div>
+        <table>
+          <tr><td>Moyenne de la classe</td><td class="right">{{ moyenne_classe|floatformat:2 }}</td></tr>
+          <tr><td>Moyenne mini</td><td class="right">{{ moyenne_min|floatformat:2 }}</td></tr>
+          <tr><td>Moyenne maxi</td><td class="right">{{ moyenne_max|floatformat:2 }}</td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  {% if not is_third_trimester %}
+  <table class="mt-1">
+    <tr>
+      <td class="w-32">
+        <div class=" center bold uline">Mentions du Conseil de Classe</div>
+        <table class="no-border">
+          <tr>
+            <td class="bold uline">DISTINCTION</td>
+          </tr>
+          <tr>
+            <td>{% if distinction_felicitations %}✔{% else %}□{% endif %} Tableau d'Honneur + Felicitations</td>
+          </tr>
+          <tr>
+            <td>{% if distinction_encouragement %}✔{% else %}□{% endif %} Tableau d'Honneur + Encouragement</td>
+          </tr>
+          <tr>
+            <td>{% if distinction_honneur %}✔{% else %}□{% endif %} Tableau d'Honneur</td>
+          </tr>
+          <tr><td class="bold uline">SANCTIONS</td></tr>
+          <tr>
+            <td>{% if sanction_avert_travail %}✔{% else %}□{% endif %} Avertissement travail</td>
+          </tr>
+          <tr>
+            <td>{% if sanction_avert_conduite %}✔{% else %}□{% endif %} Avertissement conduite</td>
+          </tr>
+          <tr>
+            <td>{% if sanction_blame_travail %}✔{% else %}□{% endif %} Blame travail</td>
+          </tr>
+          <tr>
+            <td>{% if sanction_blame_conduite %}✔{% else %}□{% endif %} Blame conduite</td>
+          </tr>
+        </table>
+      </td>
+      <td class="center w-33">
+        <div class="bold uline">Appreciations du Conseil de Classe</div>
+        <div class="h-55" style="padding-top:8px;">{{ conseil_appreciation }}</div>
+        <div class="bold uline">Nom/Signature du professeur principal</div>
+        <div class="h-95"></div>
+        <div class="bold">{{ professeur_principal|default:"-" }}</div>
+      </td>
+      <td class="center w-35">
+        <div class="bold uline">Signature et Cachet du Chef d'Etablissement</div>
+        <div class="mt-1">Fait a {{ ecole.ville|default:"-" }}, le {% now "d/m/Y" %}</div>
+        <div class="h-55"></div>
+        <div class="bold uline">LE DIRECTEUR DES ETUDES</div>
+        <div class="h-95"></div>
+        <div class="bold">{{ ecole.directeur_des_etudes|default:"-" }}</div>
+      </td>
+    </tr>
+  </table>
+  {% endif %}
+
+  {% if is_third_trimester %}
+  <table class="mt-2">
+    <tr><th colspan="3" class="center">BILAN DE FIN D'ANNEE</th></tr>
+    <tr>
+      <td class="w-44">
+        <div class="bold center">RECAPITULATIF</div>
+        <table>
+          <tr><th>Trimestre</th><th>MOY.</th><th>COEF.</th><th>MOY. x C.</th><th>RANG</th></tr>
+          {% for b in recap %}
+          <tr>
+            <td>{{ b.periode.libelle }}</td>
+            <td class="right">{{ b.moy_generale|floatformat:2 }}</td>
+            <td class="center">{{ total_coef|floatformat:0 }}</td>
+            <td class="right">{{ b.moy_generale|floatformat:2 }}</td>
+            <td class="center">{{ b.rang_general|default:"-" }}{% if b.rang_general %}e{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="center">Aucun historique</td></tr>
+          {% endfor %}
+        </table>
+        <div class="mt-1 bold">MOYENNE GENERALE ANNUELLE: {{ moyenne_annuelle|floatformat:2 }} /20</div>
+      </td>
+      <td class="center w-24">
+        <div class="bold">Decision de fin d'annee</div>
+        <div class="h-80" style="padding-top:18px; font-style: italic; font-size: 24px;">Admis</div>
+        <div class="tiny">Nom/Signature du professeur principal</div>
+      </td>
+      <td class="center w-32">
+        <div class="bold">Nom/Signature et Cachet du Chef d'Etablissement</div>
+        <div class="mt-1">Fait a {{ ecole.ville|default:"-" }}, le {% now "d/m/Y" %}</div>
+        <div class="h-80 mt-1">
+          {% if ecole.signature_cachet %}
+          <img src="{{ ecole.signature_cachet.url }}" alt="signature" style="max-height:72px; max-width:240px;">
+          {% endif %}
+        </div>
+        <div class="bold">{{ ecole.directeur_des_etudes|default:"Le Directeur des Etudes" }}</div>
+      </td>
+    </tr>
+  </table>
+  {% endif %}
+
+  <div class="center mt-1 small">Discipline - Rigueur - Reussite</div>
+</body>
+</html>

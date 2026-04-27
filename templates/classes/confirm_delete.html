@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Suppression{% endblock %}
+{% block content %}
+
+<h1 class="h4 mb-3">Confirmer la suppression</h1>
+
+<div class="card">
+  <div class="card-body">
+    <p class="mb-4">
+      Voulez-vous vraiment supprimer : <strong>{{ objet }}</strong> ?
+    </p>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="d-flex gap-2">
+        <button class="btn btn-danger" type="submit">Oui, supprimer</button>
+        <a class="btn btn-outline-secondary" href="{% url retour_url %}">Annuler</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

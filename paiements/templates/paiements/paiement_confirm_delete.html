@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Supprimer paiement{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h1 class="h5">Supprimer le paiement #{{ paiement.id }}</h1>
+    <p>
+      Eleve: <strong>{{ paiement.eleve.nom }} {{ paiement.eleve.prenoms }}</strong><br>
+      Montant: <strong>{{ paiement.montant }}</strong><br>
+      Date: <strong>{{ paiement.date_paiement }}</strong>
+    </p>
+    <form method="post">
+      {% csrf_token %}
+      <button class="btn btn-danger" type="submit">Confirmer suppression</button>
+      <a class="btn btn-outline-secondary" href="{% url 'paiements:paiement_list' %}">Annuler</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

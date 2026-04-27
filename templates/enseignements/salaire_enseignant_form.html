@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load salary_extras %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ title }}</h1>
+      <div class="text-muted small">Ecole active : {{ ecole_active.nom_ecole|default:"-" }} | Annee scolaire : {{ annee_active.libelle|default:"-" }}</div>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ return_url }}">Retour</a>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white border-0 pb-0">
+          <h2 class="h5 mb-1">Synthese du salaire</h2>
+          <p class="text-muted small mb-0">Controle la base de calcul avant d'enregistrer les ajustements.</p>
+        </div>
+        <div class="card-body">
+          <dl class="row mb-0">
+            <dt class="col-5">Enseignant</dt><dd class="col-7">{{ salaire.enseignant }}</dd>
+            <dt class="col-5">Matricule</dt><dd class="col-7">{{ salaire.matricule_ens|default:"-" }}</dd>
+            <dt class="col-5">Mois</dt><dd class="col-7">{{ salaire.mois_salaire|month_label }}</dd>
+            <dt class="col-5">Type</dt><dd class="col-7">{{ salaire.type_prof|default:"-" }}</dd>
+            <dt class="col-5">Heures</dt><dd class="col-7">{{ salaire.total_heures_effectuees|floatformat:2 }}</dd>
+            <dt class="col-5">Brut</dt><dd class="col-7">{{ salaire.montant_brut|floatformat:2 }}</dd>
+            <dt class="col-5">Avance</dt><dd class="col-7">{{ salaire.avance_salaire|floatformat:2 }}</dd>
+            <dt class="col-5">Cotisation</dt><dd class="col-7">{{ salaire.cotisation_exceptionnelle|floatformat:2 }}</dd>
+            <dt class="col-5">Net actuel</dt><dd class="col-7 fw-semibold">{{ salaire.montant_net|floatformat:2 }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-xl-8">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 pb-0">
+          <h2 class="h5 mb-1">Ajustements du salaire</h2>
+          <p class="text-muted small mb-0">Le net sera recalcule automatiquement apres enregistrement.</p>
+        </div>
+        <div class="card-body">
+          <form method="post" class="row g-3">
+            {% csrf_token %}
+            <input type="hidden" name="source" value="{{ source }}">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="mois_salaire" value="{{ mois_filter }}">
+            <input type="hidden" name="enseignant" value="{{ enseignant_filter }}">
+            <div class="col-12 col-md-6">{{ form.taux_horaire.label_tag }}{{ form.taux_horaire }}{{ form.taux_horaire.errors }}</div>
+            <div class="col-12 col-md-6">{{ form.taux_permanent.label_tag }}{{ form.taux_permanent }}{{ form.taux_permanent.errors }}</div>
+            <div class="col-12 col-md-4">{{ form.prime.label_tag }}{{ form.prime }}{{ form.prime.errors }}</div>
+            <div class="col-12 col-md-4">{{ form.statut.label_tag }}{{ form.statut }}{{ form.statut.errors }}</div>
+            <div class="col-12 col-md-4">{{ form.date_paiement.label_tag }}{{ form.date_paiement }}{{ form.date_paiement.errors }}</div>
+            <div class="col-12">
+              <div class="alert alert-light border small mb-0">
+                Vacataire : net = brut + prime - taxe - avance - cotisation.<br>
+                Permanent : heure sup = heures effectuees - volume horaire, puis net = brut + prime + montant heure supplementaire - taxe sur heure sup - avance - cotisation.
+              </div>
+            </div>
+            <div class="col-12 d-flex gap-2">
+              <button type="submit" class="btn btn-primary">Enregistrer</button>
+              <a href="{{ return_url }}" class="btn btn-outline-secondary">Annuler</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

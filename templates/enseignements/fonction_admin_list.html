@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Fonctions administratives{% endblock %}
+
+{% block content %}
+<div class="list-page">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h4 mb-1 list-title">
+        <span class="title-icon"><i class="bi bi-briefcase"></i></span>
+        Fonctions administratives
+      </h1>
+      <div class="text-muted small">Fonctions disponibles pour le personnel non enseignant</div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h6 mb-3">{% if editing %}Modifier une fonction{% else %}Ajouter une fonction{% endif %}</h2>
+
+          <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save">
+            {% if editing %}
+              <input type="hidden" name="editing_id" value="{{ editing.id }}">
+            {% endif %}
+
+            {% for field in form %}
+              <div class="mb-3">
+                <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}
+                  <div class="invalid-feedback d-block">{{ error }}</div>
+                {% endfor %}
+              </div>
+            {% endfor %}
+
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check2-circle me-1"></i>{% if editing %}Mettre a jour{% else %}Enregistrer{% endif %}
+              </button>
+              {% if editing %}
+                <a href="{% url 'enseignements:fonction_admin_list' %}" class="btn btn-outline-secondary">
+                  <i class="bi bi-arrow-clockwise me-1"></i>Nouveau
+                </a>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="table-responsive">
+          <table class="table list-table mb-0 align-middle">
+            <thead>
+              <tr>
+                <th>Libelle fonction</th>
+                <th>Annee scolaire</th>
+                <th class="text-end">Salaire de base</th>
+                <th>Actif</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for f in fonctions %}
+                <tr {% if editing and f.id == editing.id %}class="table-primary"{% endif %}>
+                  <td class="fw-semibold">{{ f.libelle_fonction }}</td>
+                  <td>{{ f.annee_scolaire.libelle|default:"-" }}</td>
+                  <td class="text-end">{{ f.salaire_base }}</td>
+                  <td>
+                    {% if f.actif %}
+                      <span class="badge text-bg-success">Actif</span>
+                    {% else %}
+                      <span class="badge text-bg-secondary">Inactif</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    <a href="{% url 'enseignements:fonction_admin_list' %}?edit={{ f.id }}" class="btn btn-sm btn-action btn-action-edit">
+                      <i class="bi bi-pencil-square"></i>Modifier
+                    </a>
+                    <form method="post" class="d-inline">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="delete">
+                      <input type="hidden" name="fonction_id" value="{{ f.id }}">
+                      <button type="submit" class="btn btn-sm btn-action btn-action-delete">
+                        <i class="bi bi-trash"></i>Supprimer
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Aucune fonction administrative.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% include "enseignements/_pagination.html" %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

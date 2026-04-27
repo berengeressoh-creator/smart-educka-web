@@ -1,0 +1,23 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart-Educka hors ligne</title>
+  <link rel="stylesheet" href="{% static 'css/offline.css' %}">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: Arial, sans-serif; background: #f5f8fc; color: #1f2937; }
+    main { max-width: 560px; padding: 28px; }
+    h1 { margin-bottom: 8px; }
+    p { color: #4b5563; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="offline-status-chip is-offline">Hors ligne</span>
+    <h1>Smart-Educka reste disponible</h1>
+    <p>La page demandee n'est pas encore disponible dans le cache. Ouvre une page deja synchronisee ou relance la synchronisation quand la connexion revient.</p>
+  </main>
+</body>
+</html>

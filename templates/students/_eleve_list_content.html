@@ -1,0 +1,107 @@
+<div class="table-responsive">
+  <table class="table list-table align-middle mb-0">
+    <thead class="table-light">
+      <tr>
+        <th>Photo</th>
+        <th>Matricule</th>
+        <th>Nom</th>
+        <th>Classe</th>
+        <th>Code parent</th>
+        <th>Statut</th>
+        <th>Telephone</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for eleve in eleves %}
+        <tr>
+          <td width="70">
+            {% if eleve.photo %}
+              <img src="{{ eleve.photo.url }}" class="rounded-circle shadow-sm" width="45" height="45" style="object-fit: cover;">
+            {% else %}
+              <div class="rounded-circle bg-light d-flex justify-content-center align-items-center" style="width:45px;height:45px;">
+                <i class="bi bi-person text-muted"></i>
+              </div>
+            {% endif %}
+          </td>
+          <td class="fw-semibold text-primary">{{ eleve.matricule }}</td>
+          <td>{{ eleve.nom }} {{ eleve.prenoms }}</td>
+          <td><span class="badge bg-info-subtle text-dark">{{ eleve.classe|default:"-" }}</span></td>
+          <td>
+            <div class="small fw-semibold">{{ eleve.identifiant_unique_eleve|default:"Genere apres enregistrement" }}</div>
+            <div class="text-muted small">
+              {% if eleve.mot_de_passe_parent %}Mot de passe initialise{% else %}Premiere connexion a faire{% endif %}
+            </div>
+          </td>
+          <td>
+            {% if eleve.statut == "AFFECTE" or eleve.statut == "PRISE_CHARGE_A" %}
+              <span class="badge bg-success">Aff</span>
+            {% elif eleve.statut == "NON_AFFECTE" or eleve.statut == "PRISE_CHARGE_NA" %}
+              <span class="badge bg-secondary">Naff</span>
+            {% else %}
+              <span class="badge bg-light text-dark border">-</span>
+            {% endif %}
+          </td>
+          <td>{{ eleve.telephone1|default:"-" }}</td>
+          <td class="text-end">
+            <div class="actions-inline">
+              <a
+                class="btn btn-sm btn-action btn-action-view btn-icon-action"
+                href="{% url 'students:eleve_detail' eleve.id %}"
+                title="Infos"
+                aria-label="Infos"
+                target="_blank"
+                rel="noopener"
+              >
+                <i class="bi bi-eye"></i>
+              </a>
+              <a
+                class="btn btn-sm btn-action btn-action-edit btn-icon-action"
+                href="{% url 'students:eleve_update' eleve.id %}"
+                title="Modifier"
+                aria-label="Modifier"
+              >
+                <i class="bi bi-pencil-square"></i>
+              </a>
+              <a
+                class="btn btn-sm btn-action btn-action-delete delete-btn btn-icon-action"
+                data-url="{% url 'students:eleve_delete' eleve.id %}"
+                href="#"
+                title="Supprimer"
+                aria-label="Supprimer"
+              >
+                <i class="bi bi-trash"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">Aucun eleve trouve.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_obj and page_obj.paginator.num_pages > 1 %}
+  <div class="d-flex justify-content-end mt-3">
+    <nav aria-label="Pagination eleves">
+      <ul class="pagination mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link ajax-page" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if niveau_id %}&niveau={{ niveau_id }}{% endif %}{% if classe_id %}&classe={{ classe_id }}{% endif %}">Precedent</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Precedent</span></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link ajax-page" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if niveau_id %}&niveau={{ niveau_id }}{% endif %}{% if classe_id %}&classe={{ classe_id }}{% endif %}">Suivant</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Suivant</span></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+{% endif %}

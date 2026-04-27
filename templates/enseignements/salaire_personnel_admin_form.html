@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load salary_extras %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ title }}</h1>
+      <div class="text-muted small">Ecole active : {{ ecole_active.nom_ecole|default:"-" }} | Annee scolaire : {{ annee_active.libelle|default:"-" }}</div>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ return_url }}">Retour</a>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white border-0 pb-0">
+          <h2 class="h5 mb-1">Synthese du salaire</h2>
+          <p class="text-muted small mb-0">Controle les montants avant enregistrement.</p>
+        </div>
+        <div class="card-body">
+          <dl class="row mb-0">
+            <dt class="col-5">Personnel</dt><dd class="col-7">{{ salaire.nom_complet|default:salaire.personnel }}</dd>
+            <dt class="col-5">Fonction</dt><dd class="col-7">{{ salaire.fonction|default:"-" }}</dd>
+            <dt class="col-5">Mois</dt><dd class="col-7">{{ salaire.mois_salaire|month_label }}</dd>
+            <dt class="col-5">Base</dt><dd class="col-7">{{ salaire.salaire_base|cfa }}</dd>
+            <dt class="col-5">AVS</dt><dd class="col-7">{{ salaire.avs|cfa }}</dd>
+            <dt class="col-5">Cotisation</dt><dd class="col-7">{{ salaire.cotisation_exceptionnelle|cfa }}</dd>
+            <dt class="col-5">Net actuel</dt><dd class="col-7 fw-semibold">{{ salaire.montant_net|cfa }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-xl-8">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 pb-0">
+          <h2 class="h5 mb-1">Ajustements du salaire</h2>
+          <p class="text-muted small mb-0">Le net sera recalcule automatiquement apres enregistrement.</p>
+        </div>
+        <div class="card-body">
+          <form method="post" class="row g-3">
+            {% csrf_token %}
+            <input type="hidden" name="source" value="{{ source }}">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="mois_salaire" value="{{ mois_filter }}">
+            <div class="col-12 col-md-4">{{ form.avs.label_tag }}{{ form.avs }}{{ form.avs.errors }}</div>
+            <div class="col-12 col-md-4">{{ form.cotisation_exceptionnelle.label_tag }}{{ form.cotisation_exceptionnelle }}{{ form.cotisation_exceptionnelle.errors }}</div>
+            <div class="col-12 col-md-2">{{ form.statut.label_tag }}{{ form.statut }}{{ form.statut.errors }}</div>
+            <div class="col-12 col-md-2">{{ form.date_paiement.label_tag }}{{ form.date_paiement }}{{ form.date_paiement.errors }}</div>
+            <div class="col-12">
+              <div class="alert alert-light border small mb-0">
+                Net = salaire de base - AVS - cotisation exceptionnelle.
+                Si ce salaire est deja paye, son statut de paiement reste verrouille.
+              </div>
+            </div>
+            <div class="col-12 d-flex gap-2">
+              <button type="submit" class="btn btn-primary">Enregistrer</button>
+              <a href="{{ return_url }}" class="btn btn-outline-secondary">Annuler</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

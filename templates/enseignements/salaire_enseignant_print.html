@@ -1,0 +1,406 @@
+﻿<!doctype html>
+{% load salary_extras %}
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Bulletin de paie - {{ salaire.enseignant }}</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    :root {
+      --ink: #10263b;
+      --muted: #5d6875;
+      --line: #243749;
+      --soft: #e1e5ea;
+      --panel: #eef1f4;
+      --accent: #bd1f1f;
+      --accent-soft: #f7e3e3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #d7d7d7;
+      color: var(--ink);
+      font-family: "Times New Roman", serif;
+    }
+    .print-tools {
+      width: 210mm;
+      margin: 0 auto;
+      padding: 8px 0;
+    }
+    .print-tools button {
+      border: 1px solid #33495d;
+      background: #fff;
+      color: #10263b;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      background: #fff;
+      padding: 14mm;
+    }
+    .sheet {
+      min-height: calc(297mm - 28mm);
+      border: 1.6px solid var(--line);
+      padding: 8mm 9mm 10mm;
+    }
+    .header-top {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .header-top td {
+      vertical-align: top;
+      font-size: 11px;
+    }
+    .center { text-align: center; }
+    .right { text-align: right; }
+    .logo-wrap {
+      width: 90px;
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo {
+      max-width: 82px;
+      max-height: 72px;
+      object-fit: contain;
+    }
+    .ministry {
+      font-weight: 700;
+      line-height: 1.15;
+      text-transform: uppercase;
+    }
+    .school-name {
+      margin-top: 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .meta-line {
+      margin-top: 3px;
+      color: var(--muted);
+    }
+    .school-band {
+      margin-top: 7px;
+      padding: 3px 10px;
+      border: 1px solid #919aa3;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #cbced1 0%, #b5b8bc 100%);
+      color: #fff;
+      display: grid;
+      grid-template-columns: 120px 1fr 190px;
+      gap: 12px;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .printed-at {
+      margin-top: 6px;
+      font-size: 11px;
+      text-align: right;
+      color: var(--muted);
+    }
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-top: 14px;
+    }
+    .title {
+      font-size: 19px;
+      font-weight: 700;
+      text-transform: uppercase;
+      text-decoration: underline;
+      letter-spacing: .2px;
+    }
+    .year {
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .section-label {
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      text-decoration: underline;
+    }
+    .teacher-grid {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: 1fr 118px;
+      gap: 14px;
+      align-items: start;
+    }
+    .teacher-info {
+      display: grid;
+      grid-template-columns: 82px 14px 1fr 98px 14px 1fr;
+      row-gap: 6px;
+      column-gap: 4px;
+      font-size: 12px;
+      align-items: baseline;
+    }
+    .teacher-info .label {
+      font-weight: 400;
+    }
+    .teacher-info .value {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .photo-box {
+      width: 118px;
+      height: 118px;
+      border: 1px solid #cfd3d8;
+      background: #ececec;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .subject-phone {
+      margin-top: 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      font-size: 12px;
+      align-items: baseline;
+    }
+    .subject-phone .value {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .intro {
+      margin-top: 16px;
+      font-size: 13px;
+    }
+    table.payroll {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 12px;
+    }
+    table.payroll td {
+      border: 1px solid #222;
+      padding: 6px 8px;
+    }
+    table.payroll td:first-child {
+      width: 64%;
+    }
+    table.payroll td:last-child {
+      width: 36%;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .net-row td {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .net-row td:last-child {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .footer-meta {
+      margin-top: 48px;
+      text-align: right;
+      font-size: 13px;
+    }
+    .signatures {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .sign-box {
+      text-align: center;
+      min-height: 92px;
+    }
+    .sign-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      text-decoration: underline;
+      margin-bottom: 6px;
+    }
+    .sign-note {
+      font-size: 12px;
+      line-height: 1.15;
+    }
+    @media print {
+      body { background: #fff; }
+      .print-tools { display: none; }
+      .page { margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-tools">
+    <button type="button" onclick="window.print()">Imprimer</button>
+  </div>
+
+  <div class="page">
+    <div class="sheet">
+      <table class="header-top">
+        <tr>
+          <td style="width: 17%;">
+            <div class="logo-wrap">
+              {% if ecole.logo %}
+                <img src="{{ ecole.logo.url }}" alt="logo" class="logo">
+              {% endif %}
+            </div>
+          </td>
+          <td class="center" style="width: 51%;">
+            <div class="ministry">MINISTERE DE L'EDUCATION NATIONALE ET DE L'ALPHABETISATION</div>
+            <div class="meta-line">DREN : {{ ecole.dren|default:"-" }}</div>
+            <div class="school-name">{{ ecole.nom_ecole|upper }}</div>
+          </td>
+          <td class="center" style="width: 32%;">
+            <div class="ministry">{{ ecole.entete_ligne1 }}</div>
+            <div class="meta-line">{{ ecole.entete_ligne2 }}</div>
+            <div class="meta-line">Code : {{ ecole.code_ecole|default:"-" }} &nbsp;&nbsp; Statut : {{ ecole.get_statut_ecole_display }}</div>
+          </td>
+        </tr>
+      </table>
+
+      <div class="school-band">
+        <span>{{ ecole.sigle_ecole|default:ecole.nom_reduit|default:"-" }}</span>
+        <span class="center">{{ ecole.contacts_telephoniques|default:ecole.adresse_postale|default:"-" }}</span>
+        <span class="right">Annee scolaire : {{ salaire.annee_scolaire.libelle }}</span>
+      </div>
+
+      <div class="printed-at">Imprime par : {{ printed_by }} , le {{ printed_at|date:"d/m/Y" }} a {{ printed_at|time:"H:i" }}</div>
+
+      <div class="title-row">
+        <div class="title">Bulletin de paie</div>
+        <div class="year">Annee scolaire : {{ salaire.annee_scolaire.libelle }}</div>
+      </div>
+
+      <div class="section-label">Prestataire</div>
+
+      <div class="teacher-grid">
+        <div>
+          <div class="teacher-info">
+            <div class="label">Matricule</div><div>:</div><div class="value">{{ salaire.matricule_ens|default:salaire.enseignant.matricule_ens|default:"-" }}</div>
+            <div class="label">Statut</div><div>:</div><div class="value">{{ salaire.get_statut_display }}</div>
+
+            <div class="label">Nom</div><div>:</div><div class="value">{{ salaire.enseignant.nom_ens|default:"-" }}</div>
+            <div class="label">Mois</div><div>:</div><div class="value">{{ salaire.mois_salaire|month_label }}</div>
+
+            <div class="label">Prenoms</div><div>:</div><div class="value">{{ salaire.enseignant.prenom_ens|default:"-" }}</div>
+            <div class="label">Type</div><div>:</div><div class="value">{{ salaire.type_prof|default:"-" }}</div>
+          </div>
+
+          <div class="subject-phone">
+            <div><span class="label">Matiere</span> : <span class="value">{{ salaire.enseignant.libelle_matiere|default:salaire.enseignant.matiere|default:"-" }}</span></div>
+            <div><span class="label">Telephone</span> : <span class="value">{{ salaire.enseignant.contact_ens|default:"-" }}</span></div>
+          </div>
+        </div>
+
+        <div class="photo-box">
+          {% if salaire.enseignant.photo_ens %}
+            <img src="{{ salaire.enseignant.photo_ens.url }}" alt="Photo enseignant">
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="intro">
+        {% if salaire.total_heures_effectuees and salaire.total_heures_effectuees > 0 %}
+          Retribution des vacations du mois de {{ salaire.mois_salaire|month_label }}
+        {% else %}
+          Remuneration du mois de {{ salaire.mois_salaire|month_label }}
+        {% endif %}
+      </div>
+
+      <table class="payroll">
+        <tbody>
+          <tr>
+            <td>Nombre d'heure</td>
+            <td>{{ salaire.total_heures_effectuees|floatformat:2 }}</td>
+          </tr>
+          <tr>
+            <td>
+              {% if salaire.taux_horaire %}
+                Montant horaire
+              {% else %}
+                Salaire fixe
+              {% endif %}
+            </td>
+            <td>
+              {% if salaire.taux_horaire %}
+                {{ salaire.taux_horaire.montant_taux_horaire|floatformat:2 }} F CFA
+              {% else %}
+                {{ salaire.montant_brut|floatformat:2 }} F CFA
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <td>Salaire brut</td>
+            <td>{{ salaire.montant_brut|floatformat:2 }} F CFA</td>
+          </tr>
+          {% if salaire.prime %}
+          <tr>
+            <td>Prime</td>
+            <td>{{ salaire.prime|floatformat:2 }} F CFA</td>
+          </tr>
+          {% endif %}
+          <tr>
+            <td>
+              Taxe prelevee
+              {% if salaire.taux_horaire and salaire.taux_horaire.taxe_prelever_pourcentage %}
+                {{ salaire.taux_horaire.taxe_prelever_pourcentage|floatformat:2 }} %
+              {% elif salaire.taux_permanent and salaire.taux_permanent.taxe_pourcentage %}
+                {{ salaire.taux_permanent.taxe_pourcentage|floatformat:2 }} %
+              {% endif %}
+            </td>
+            <td>{{ salaire.taxe_preleve|floatformat:2 }} F CFA</td>
+          </tr>
+          <tr>
+            <td>Avance sur salaire</td>
+            <td>{{ salaire.avance_salaire|floatformat:2 }} F CFA</td>
+          </tr>
+          <tr>
+            <td>Cotisation <br> exceptionnelle</td>
+            <td>{{ salaire.cotisation_exceptionnelle|floatformat:2 }} F CFA</td>
+          </tr>
+          {% if salaire.heure_supplementaire or salaire.montant_heure_supplementaire %}
+          <tr>
+            <td>Heures supplementaires</td>
+            <td>{{ salaire.heure_supplementaire|floatformat:2 }}</td>
+          </tr>
+          <tr>
+            <td>Montant heure supplementaire</td>
+            <td>{{ salaire.montant_heure_supplementaire|floatformat:2 }} F CFA</td>
+          </tr>
+          {% endif %}
+          <tr class="net-row">
+            <td>Net a payer</td>
+            <td>{{ salaire.montant_net|floatformat:2 }} F CFA</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="footer-meta">Fait a {{ ecole.ville|default:"-" }} le {% if salaire.date_paiement %}{{ salaire.date_paiement|date:"d/m/Y" }}{% else %}{{ printed_at|date:"d/m/Y" }}{% endif %}</div>
+
+      <div class="signatures">
+        <div class="sign-box">
+          <div class="sign-title">La comptabilite</div>
+        </div>
+        <div class="sign-box">
+          <div class="sign-title">Le prestataire</div>
+          <div class="sign-note">Signature precedee de la mention<br>"Lu et approuve"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

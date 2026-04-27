@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Configurations pedagogiques{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Configurations pedagogiques des matieres</h1>
+  <a class="btn btn-primary" href="{% url 'enseignements:pedagogical_rule_create' %}">Ajouter une configuration</a>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label" for="id_annee_id">Annee scolaire</label>
+        <select class="form-select" id="id_annee_id" name="annee_id">
+          <option value="">Toutes</option>
+          {% for annee in annees %}
+            <option value="{{ annee.id }}" {% if selected_annee and selected_annee.id == annee.id %}selected{% endif %}>{{ annee.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="id_niveau_id">Niveau</label>
+        <select class="form-select" id="id_niveau_id" name="niveau_id">
+          <option value="">Tous</option>
+          {% for niveau in niveaux %}
+            <option value="{{ niveau.id }}" {% if selected_niveau and selected_niveau.id == niveau.id %}selected{% endif %}>{{ niveau.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="id_matiere_id">Matiere</label>
+        <select class="form-select" id="id_matiere_id" name="matiere_id">
+          <option value="">Toutes</option>
+          {% for matiere in matieres %}
+            <option value="{{ matiere.id }}" {% if selected_matiere and selected_matiere.id == matiere.id %}selected{% endif %}>{{ matiere.libelle_matiere }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1 d-grid">
+        <button class="btn btn-outline-secondary" type="submit">OK</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Portee</th>
+            <th>Annee</th>
+            <th>Niveau</th>
+            <th>Serie</th>
+            <th>Matiere</th>
+            <th>Duree preferee</th>
+            <th>Bloc obligatoire</th>
+            <th>Decoupage autorise</th>
+            <th>Etat</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{{ item.scope_label }}</td>
+              <td>{{ item.annee_scolaire.libelle }}</td>
+              <td>{{ item.niveau.libelle }}</td>
+              <td>{{ item.serie|default:"-" }}</td>
+              <td>{{ item.matiere.libelle_matiere }}</td>
+              <td>{{ item.duree_seance_preferee }}h</td>
+              <td>{% if item.bloc_consecutif_obligatoire %}Oui{% else %}Non{% endif %}</td>
+              <td>{% if item.decoupage_autorise %}Oui{% else %}Non{% endif %}</td>
+              <td>{% if item.actif %}<span class="badge text-bg-success">Actif</span>{% else %}<span class="badge text-bg-secondary">Inactif</span>{% endif %}</td>
+              <td class="text-end">
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'enseignements:pedagogical_rule_update' item.pk %}">Modifier</a>
+                <a class="btn btn-sm btn-outline-danger" href="{% url 'enseignements:pedagogical_rule_delete' item.pk %}">Supprimer</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="10" class="text-center text-muted py-4">Aucune configuration pedagogique disponible.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

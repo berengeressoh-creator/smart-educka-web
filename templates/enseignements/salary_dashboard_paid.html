@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% load salary_extras %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .salary-shell {
+    background: linear-gradient(180deg, #f8fbff 0%, #eef4fb 100%);
+    border: 1px solid #d8e3ef;
+    border-radius: 24px;
+    padding: 1.1rem;
+  }
+  .salary-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: end;
+  }
+  .salary-field { min-width: 220px; }
+  .salary-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .9rem;
+  }
+  .salary-kpi {
+    background: #fff;
+    border: 1px solid #d9e4ef;
+    border-radius: 18px;
+    padding: .95rem 1rem;
+    box-shadow: 0 14px 28px rgba(16, 40, 74, .06);
+  }
+  .salary-kpi-label { color: #6b7d93; font-size: .8rem; margin-bottom: .15rem; }
+  .salary-kpi-value { color: #173451; font-size: 1.15rem; font-weight: 800; }
+  .salary-tabs { gap: .5rem; border-bottom: 0; }
+  .salary-tabs .nav-link {
+    border: 1px solid #d8e3ef; border-radius: 999px; color: #35516f; background: #fff; font-weight: 700;
+  }
+  .salary-tabs .nav-link.active { background: #173451; color: #fff; border-color: #173451; }
+  .salary-table { font-size: .79rem; }
+  .salary-table th, .salary-table td { vertical-align: middle; padding: .5rem .45rem; white-space: nowrap; }
+  .teacher-col { min-width: 210px; }
+  .function-col { min-width: 150px; }
+  .money-col { min-width: 100px; }
+  .salary-table .month-col,
+  .salary-table .date-col { min-width: 88px; }
+  .salary-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .25rem;
+    flex-wrap: nowrap;
+  }
+  .salary-actions .btn { padding: .2rem .38rem; }
+  .salary-table .status-col { min-width: 86px; }
+  @media (max-width: 991.98px) { .salary-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 767.98px) {
+    .salary-shell { padding: .9rem; border-radius: 18px; }
+    .salary-summary { grid-template-columns: 1fr; }
+    .salary-field { min-width: 100%; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ title }}</h1>
+      <div class="text-muted small">Ecole active : {{ ecole_active.nom_ecole|default:"-" }} | Annee scolaire : {{ annee_active.libelle|default:"-" }}</div>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-dark" href="{{ to_pay_url }}">
+        <i class="bi bi-arrow-left-right me-1"></i>Voir les salaires a payer
+      </a>
+    </div>
+  </div>
+
+  <div class="salary-shell">
+    <div class="row g-3 mb-3">
+      <div class="col-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-white border-0 pb-0">
+            <h2 class="h5 mb-1">Filtrer par mois</h2>
+            <p class="text-muted small mb-0">Le filtre s'applique aux 3 onglets de salaires payes.</p>
+          </div>
+          <div class="card-body">
+            <form method="get" class="salary-filters">
+              <input type="hidden" name="tab" value="{{ active_tab }}">
+              <div class="salary-field">
+                <label for="salary-paid-month-filter" class="form-label">Mois</label>
+                <input id="salary-paid-month-filter" type="month" name="mois_salaire" value="{{ mois_filter }}" class="form-control">
+              </div>
+              <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-funnel me-1"></i>Filtrer
+              </button>
+              <a href="{% url 'enseignements:salaire_enseignant_paid_list' %}?tab={{ active_tab }}" class="btn btn-outline-secondary">Reinitialiser</a>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-white border-0 pb-0">
+            <h2 class="h5 mb-1">Synthese</h2>
+          </div>
+          <div class="card-body">
+            <div class="salary-summary">
+              <div class="salary-kpi"><div class="salary-kpi-label">Prof permanents</div><div class="salary-kpi-value">{{ permanent_count }}</div></div>
+              <div class="salary-kpi"><div class="salary-kpi-label">Prof vacataires</div><div class="salary-kpi-value">{{ vacataire_count }}</div></div>
+              <div class="salary-kpi"><div class="salary-kpi-label">Personnel administratif</div><div class="salary-kpi-value">{{ admin_count }}</div></div>
+              <div class="salary-kpi">
+                <div class="salary-kpi-label">Net onglet actif</div>
+                <div class="salary-kpi-value">
+                  {% if active_tab == 'permanent' %}{{ permanent_total_net|money_f }}
+                  {% elif active_tab == 'vacataire' %}{{ vacataire_total_net|money_f }}
+                  {% else %}{{ admin_total_net|money_f }}{% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ul class="nav salary-tabs mb-3">
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'permanent' %}active{% endif %}" href="?tab=permanent{% if mois_filter %}&mois_salaire={{ mois_filter }}{% endif %}">Prof permanents</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'vacataire' %}active{% endif %}" href="?tab=vacataire{% if mois_filter %}&mois_salaire={{ mois_filter }}{% endif %}">Prof vacataires</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'admin' %}active{% endif %}" href="?tab=admin{% if mois_filter %}&mois_salaire={{ mois_filter }}{% endif %}">Personnel administratif</a></li>
+    </ul>
+
+    {% if active_tab == 'permanent' %}
+      <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+          <table class="table salary-table mb-0 align-middle">
+            <thead>
+              <tr>
+                <th class="teacher-col">Enseignant</th>
+                <th class="month-col">Mois</th>
+                <th class="money-col text-end">Heures</th>
+                <th class="money-col text-end">Volume horaire</th>
+                <th class="money-col text-end">Salaire fixe</th>
+                <th class="money-col text-end">Heure sup.</th>
+                <th class="money-col text-end">Montant heure sup.</th>
+                <th class="money-col text-end">Prime</th>
+                <th class="money-col text-end">Taxe</th>
+                <th class="money-col text-end">Net</th>
+                <th class="date-col">Date paiement</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in permanent_rows %}
+                <tr>
+                  <td>{{ item.nom_prenom_ens|default:item.enseignant }}</td>
+                  <td class="month-col">{{ item.mois_salaire|month_label }}</td>
+                  <td class="text-end">{{ item.total_heures_effectuees|floatformat:2 }}</td>
+                  <td class="text-end">{{ item.enseignant.volume_horaire|floatformat:2 }}</td>
+                  <td class="text-end">{{ item.montant_brut|money_f }}</td>
+                  <td class="text-end">{{ item.heure_supplementaire|floatformat:2 }}</td>
+                  <td class="text-end">{{ item.montant_heure_supplementaire|money_f }}</td>
+                  <td class="text-end">{{ item.prime|money_f }}</td>
+                  <td class="text-end">{{ item.taxe_preleve|money_f }}</td>
+                  <td class="text-end">{{ item.montant_net|money_f }}</td>
+                  <td class="date-col">{{ item.date_paiement|date:"d/m/Y"|default:"-" }}</td>
+                  <td class="text-end">
+                    <div class="salary-actions">
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'enseignements:salaire_enseignant_update' item.pk %}?source=paid&tab=permanent&mois_salaire={{ mois_filter }}"><i class="bi bi-pencil-square"></i></a>
+                    <a class="btn btn-sm btn-outline-danger" href="{% url 'enseignements:salaire_enseignant_delete' item.pk %}?source=paid&tab=permanent&mois_salaire={{ mois_filter }}"><i class="bi bi-trash"></i></a>
+                    <a class="btn btn-sm btn-outline-dark" href="{% url 'enseignements:salaire_enseignant_print' item.pk %}" target="_blank"><i class="bi bi-printer"></i></a>
+                    </div>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="12" class="text-center text-muted py-4">Aucun salaire paye de prof permanent.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% elif active_tab == 'vacataire' %}
+      <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+          <table class="table salary-table mb-0 align-middle">
+            <thead>
+              <tr>
+                <th class="teacher-col">Enseignant</th>
+                <th class="month-col">Mois</th>
+                <th class="money-col text-end">Heures</th>
+                <th class="money-col text-end">Salaire brut</th>
+                <th class="money-col text-end">Prime</th>
+                <th class="money-col text-end">Taxe</th>
+                <th class="money-col text-end">Net</th>
+                <th class="date-col">Date paiement</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in vacataire_rows %}
+                <tr>
+                  <td>{{ item.nom_prenom_ens|default:item.enseignant }}</td>
+                  <td class="month-col">{{ item.mois_salaire|month_label }}</td>
+                  <td class="text-end">{{ item.total_heures_effectuees|floatformat:2 }}</td>
+                  <td class="text-end">{{ item.montant_brut|money_f }}</td>
+                  <td class="text-end">{{ item.prime|money_f }}</td>
+                  <td class="text-end">{{ item.taxe_preleve|money_f }}</td>
+                  <td class="text-end">{{ item.montant_net|money_f }}</td>
+                  <td class="date-col">{{ item.date_paiement|date:"d/m/Y"|default:"-" }}</td>
+                  <td class="text-end">
+                    <div class="salary-actions">
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'enseignements:salaire_enseignant_update' item.pk %}?source=paid&tab=vacataire&mois_salaire={{ mois_filter }}"><i class="bi bi-pencil-square"></i></a>
+                    <a class="btn btn-sm btn-outline-danger" href="{% url 'enseignements:salaire_enseignant_delete' item.pk %}?source=paid&tab=vacataire&mois_salaire={{ mois_filter }}"><i class="bi bi-trash"></i></a>
+                    <a class="btn btn-sm btn-outline-dark" href="{% url 'enseignements:salaire_enseignant_print' item.pk %}" target="_blank"><i class="bi bi-printer"></i></a>
+                    </div>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="9" class="text-center text-muted py-4">Aucun salaire paye de prof vacataire.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+          <table class="table salary-table mb-0 align-middle">
+            <thead>
+              <tr>
+                <th class="teacher-col">Nom complet</th>
+                <th class="function-col">Fonction</th>
+                <th class="month-col">Mois</th>
+                <th class="money-col text-end">Salaire de base</th>
+                <th class="money-col text-end">AVS</th>
+                <th class="money-col text-end">Cotisation <br> Exceptionnelle</th>
+                <th class="money-col text-end">Net a Payer</th>
+                <th class="date-col">Date paiement</th>
+                <th class="status-col">Statut</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in admin_rows %}
+                <tr>
+                  <td>{{ row.nom_complet|default:row.personnel.nom_et_prenoms_personnel }}</td>
+                  <td>{{ row.fonction }}</td>
+                  <td class="month-col">{{ row.mois_salaire|month_label }}</td>
+                  <td class="text-end">{{ row.salaire_base|money_f }}</td>
+                  <td class="text-end">{{ row.avs|money_f }}</td>
+                  <td class="text-end">{{ row.cotisation_exceptionnelle|money_f }}</td>
+                  <td class="text-end">{{ row.montant_net|money_f }}</td>
+                  <td class="date-col">{{ row.date_paiement|date:"d/m/Y"|default:"-" }}</td>
+                  <td class="status-col"><span class="badge text-bg-success">Paye</span></td>
+                  <td class="text-end">
+                    <div class="salary-actions">
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'enseignements:personnel_admin_salary_update' row.pk %}?source=paid&tab=admin&mois_salaire={{ mois_filter }}"><i class="bi bi-pencil-square"></i></a>
+                    <a class="btn btn-sm btn-outline-danger" href="{% url 'enseignements:personnel_admin_salary_delete' row.pk %}?source=paid&tab=admin&mois_salaire={{ mois_filter }}"><i class="bi bi-trash"></i></a>
+                    <a class="btn btn-sm btn-outline-dark" href="{% url 'enseignements:personnel_admin_salary_print' row.pk %}" target="_blank"><i class="bi bi-printer"></i></a>
+                    </div>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="10" class="text-center text-muted py-4">Aucun salaire administratif paye.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

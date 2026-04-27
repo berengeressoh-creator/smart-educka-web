@@ -1,0 +1,689 @@
+﻿{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Tableau de bord - Smart Educka{% endblock %}
+
+{% block extra_head %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    .dashboard-skin {
+      --donut-boy: #2f6bff;
+      --donut-girl: #f45b93;
+      --donut-aff: #1ea672;
+      --donut-naff: #f39a3d;
+      --donut-surface: #f7f9fc;
+      --donut-border: #d9e2ec;
+      background: #d6dde6;
+      border: 1px solid #c6d0dc;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .dashboard-skin .card {
+      border: 1px solid #d1d9e3;
+      box-shadow: none;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .dashboard-skin .card-body {
+      padding: .7rem;
+    }
+    .dashboard-skin .card-kpi .card-body { padding: 0; }
+    .dashboard-skin .kpi-grid {
+      margin: 0;
+    }
+    .dashboard-skin .card-kpi .kpi-wrap {
+      display: grid;
+      grid-template-columns: 1fr 42px;
+      min-height: 82px;
+      background: #f8fafc;
+    }
+    .dashboard-skin .card-kpi .kpi-left { padding: 9px 10px; }
+    .dashboard-skin .card-kpi .kpi-left .text-muted.small {
+      font-size: .84rem !important;
+      color: #9aa8b8 !important;
+      font-weight: 500;
+      line-height: 1.18;
+    }
+    .dashboard-skin .card-kpi .h3 {
+      color: #95a3b5;
+      font-size: 1.48rem;
+      line-height: 1;
+      margin-bottom: .16rem !important;
+    }
+    .dashboard-skin .card-kpi .kpi-icon {
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      font-size: 1.02rem;
+      color: #fff;
+      box-shadow: none;
+    }
+    .dashboard-skin .kpi-eleves .kpi-icon { background: #47c3c6; }
+    .dashboard-skin .kpi-classes .kpi-icon { background: #04b04b; }
+    .dashboard-skin .kpi-paiements .kpi-icon { background: #f0cf00; }
+    .dashboard-skin .kpi-impayes .kpi-icon { background: #ff7a00; }
+    .dashboard-skin .card-header {
+      color: #fff !important;
+      border-bottom: 0;
+      padding: .46rem .65rem;
+    }
+    .dashboard-skin .card-header .fw-semibold {
+      font-size: .9rem;
+      line-height: 1.15;
+    }
+    .dashboard-skin .card-header .text-muted,
+    .dashboard-skin .card-header .small {
+      color: rgba(255, 255, 255, .84) !important;
+      font-size: .72rem !important;
+      line-height: 1.15;
+    }
+    .dashboard-skin .card-encaissements .card-header { background: #1798d6 !important; }
+    .dashboard-skin .card-actions .card-header { background: #c33f66 !important; }
+    .dashboard-skin .card-resume .card-header { background: #ff6b00 !important; }
+    .dashboard-skin .card-activite .card-header { background: #009f24 !important; }
+    .dashboard-skin .card-donut .card-header { background: linear-gradient(135deg, #4f63c8, #6c7fe0) !important; }
+    .dashboard-skin .card-donut {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .dashboard-skin .card-donut .card-body {
+      padding: .55rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 126px;
+    }
+    .dashboard-skin .table-light {
+      --bs-table-bg: #eef2f7;
+      --bs-table-color: #68788d;
+    }
+    .dashboard-skin .table > :not(caption) > * > * {
+      border-color: #dfe6ef;
+      padding-top: .42rem;
+      padding-bottom: .42rem;
+      font-size: .8rem;
+    }
+    .dashboard-skin .top-eleves-list { list-style: none; margin: 0; padding: 0; }
+    .dashboard-skin .top-eleves-item {
+      display: grid;
+      grid-template-columns: auto 38px 1fr auto;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 9px;
+      border-top: 1px solid #dfe6ef;
+    }
+    .dashboard-skin .top-eleves-item:first-child { border-top: 0; }
+    .dashboard-skin .top-eleves-rank { width: 18px; text-align: center; color: #7f8fa2; font-weight: 700; font-size: .78rem; }
+    .dashboard-skin .top-eleves-photo {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #d8e2ed;
+      background: #f4f7fb;
+    }
+    .dashboard-skin .top-eleves-name { font-weight: 700; color: #4d6078; line-height: 1.1; font-size: .84rem; }
+    .dashboard-skin .top-eleves-class { color: #8b9aad; font-size: .72rem; }
+    .dashboard-skin .top-eleves-moy { font-weight: 700; color: #1a84c6; white-space: nowrap; font-size: .82rem; }
+    .dashboard-skin .top-eleves-empty { padding: 10px; color: #7e8fa3; font-size: .8rem; }
+    .dashboard-skin .badge.text-bg-light {
+      background: #f8fbff !important;
+      color: #5c6f84 !important;
+      border-color: #d6e0eb !important;
+      font-size: .7rem;
+      padding: .28rem .42rem;
+    }
+    .dashboard-skin .stats-stack {
+      align-self: stretch;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      height: 100%;
+      align-items: stretch;
+    }
+    .dashboard-skin .stats-stack > .card {
+      height: 100%;
+      min-height: 172px;
+    }
+    .dashboard-skin .donut-layout {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      align-content: center;
+    }
+    .dashboard-skin .donut-canvas-wrap {
+      width: 92px;
+      margin: 0 auto;
+    }
+    .dashboard-skin .donut-canvas-wrap canvas {
+      width: 100% !important;
+      height: auto !important;
+      aspect-ratio: 1 / 1;
+    }
+    .dashboard-skin .donut-stats {
+      display: grid;
+      gap: 8px;
+      align-content: center;
+    }
+    .dashboard-skin .donut-stat {
+      border: 1px solid var(--donut-border);
+      border-radius: 10px;
+      background: var(--donut-surface);
+      padding: 7px 8px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.55);
+    }
+    .dashboard-skin .donut-stat-boy { background: linear-gradient(180deg, rgba(47,107,255,.09), rgba(255,255,255,.95)); }
+    .dashboard-skin .donut-stat-girl { background: linear-gradient(180deg, rgba(244,91,147,.10), rgba(255,255,255,.95)); }
+    .dashboard-skin .donut-stat-aff { background: linear-gradient(180deg, rgba(30,166,114,.10), rgba(255,255,255,.95)); }
+    .dashboard-skin .donut-stat-naff { background: linear-gradient(180deg, rgba(243,154,61,.12), rgba(255,255,255,.95)); }
+    .dashboard-skin .donut-stat-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #6e7e91;
+      font-size: .74rem;
+      margin-bottom: 2px;
+    }
+    .dashboard-skin .donut-stat-value {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-weight: 700;
+      color: #30455d;
+      font-size: .9rem;
+      line-height: 1.05;
+    }
+    .dashboard-skin .donut-stat-rate {
+      color: #627589;
+      font-size: .72rem;
+      margin-left: 0;
+      font-weight: 600;
+    }
+    .dashboard-skin .stat-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dashboard-skin .stat-dot-boy { background: var(--donut-boy); }
+    .dashboard-skin .stat-dot-girl { background: var(--donut-girl); }
+    .dashboard-skin .stat-dot-aff { background: var(--donut-aff); }
+    .dashboard-skin .stat-dot-naff { background: var(--donut-naff); }
+    .dashboard-skin .btn {
+      font-size: .78rem;
+      padding-top: .3rem;
+      padding-bottom: .3rem;
+    }
+    .dashboard-skin .card-actions .btn {
+      min-height: 34px;
+      padding-top: .26rem;
+      padding-bottom: .26rem;
+      line-height: 1.15;
+    }
+    .dashboard-skin .card-actions .btn i {
+      font-size: .84rem;
+    }
+    .dashboard-skin .card-resume .card-body,
+    .dashboard-skin .card-actions .card-body {
+      padding: .62rem;
+    }
+    .dashboard-skin .card-resume .small,
+    .dashboard-skin .card-activite .small {
+      font-size: .76rem !important;
+    }
+        @media (max-width: 1199.98px) {
+      .dashboard-skin .stats-stack {
+      align-self: stretch;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .dashboard-skin .stats-stack > .card {
+      height: 100%;
+      min-height: 172px;
+    }
+    .dashboard-skin .donut-layout {
+      width: 100%;
+        grid-template-columns: 96px minmax(0, 1fr);
+      }
+      .dashboard-skin .donut-canvas-wrap {
+        width: 96px;
+      }
+    }
+        @media (max-width: 767.98px) {
+      .dashboard-skin .stats-stack {
+      align-self: stretch;
+        grid-template-columns: 1fr;
+      }
+      .dashboard-skin .stats-stack > .card {
+      height: 100%;
+      min-height: 172px;
+    }
+    .dashboard-skin .donut-layout {
+      width: 100%;
+        grid-template-columns: 1fr;
+      }
+      .dashboard-skin .donut-canvas-wrap {
+        width: min(100%, 126px);
+      }
+      .dashboard-skin .donut-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 575.98px) {
+      .dashboard-skin {
+        padding: 8px;
+      }
+      .dashboard-skin .card-header {
+        padding: .42rem .58rem;
+      }
+      .dashboard-skin .card-kpi .kpi-wrap {
+        grid-template-columns: 1fr 42px;
+        min-height: 78px;
+      }
+      .dashboard-skin .card-kpi .kpi-left { padding: 8px 9px; }
+      .dashboard-skin .card-kpi .h3 { font-size: 1.34rem; }
+      .dashboard-skin .card-kpi .kpi-icon { font-size: 1.05rem; }
+      .dashboard-skin .donut-canvas-wrap {
+        width: min(100%, 112px);
+      }
+      .dashboard-skin .donut-stats {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .dashboard-skin .donut-stat {
+        padding: 6px;
+      }
+      .dashboard-skin .donut-stat-label { font-size: .72rem; }
+      .dashboard-skin .donut-stat-value { font-size: .84rem; }
+      .dashboard-skin .donut-stat-rate { font-size: .68rem; }
+      .dashboard-skin .top-eleves-item {
+        grid-template-columns: auto 34px 1fr auto;
+        gap: 6px;
+        padding: 6px 8px;
+      }
+      .dashboard-skin .top-eleves-photo {
+        width: 32px;
+        height: 32px;
+      }
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+    <div>
+      <h1 class="h5 mb-1">Tableau de bord</h1>
+      <div class="text-muted small">
+        {% if ecole_active %}
+          Vue d'ensemble - <strong>{{ ecole_active.nom_ecole }}</strong>
+          {% if annee_scolaire_active %}
+            - Année scolaire : {{ annee_scolaire_active.libelle }}
+          {% elif ecole_active.annee_scolaire %}
+            - Année scolaire : {{ ecole_active.annee_scolaire }}
+          {% endif %}
+        {% else %}
+          Aucune école active - sélectionne une école.
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{% url 'ecoles:selectionner_ecole' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-building"></i> Changer d'école
+      </a>
+      <a href="{% url 'paiements:eleve_list' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-circle"></i> Action rapide
+      </a>
+    </div>
+  </div>
+
+  {% if not ecole_active %}
+    <div class="alert alert-warning border d-flex align-items-stretch gap-2 py-2 mb-2">
+      <i class="bi bi-exclamation-triangle"></i>
+      <div>
+        <div class="fw-semibold">Aucune école active</div>
+        <div class="small">Choisis une école pour voir les statistiques et accéder aux modules.</div>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="dashboard-skin">
+    <div class="row g-2 mb-2 align-items-stretch dashboard-top-row">
+      <div class="col-12 col-xl-7">
+        <div class="row g-2 kpi-grid">
+          <div class="col-12 col-sm-6 col-lg-4">
+            <div class="card card-kpi kpi-eleves">
+              <div class="card-body"><div class="kpi-wrap"><div class="kpi-left">
+                <div class="text-muted small">Élèves</div>
+                <div class="h3 mb-1">{{ kpis.eleves|default:0|intcomma }}</div>
+                <div class="text-muted small">Ce mois : <strong>{{ kpis.nouveaux_eleves_mois|default:0 }}</strong></div>
+              </div><div class="kpi-icon"><i class="bi bi-people"></i></div></div></div>
+            </div>
+          </div>
+          <div class="col-12 col-sm-6 col-lg-4">
+            <div class="card card-kpi kpi-classes">
+              <div class="card-body"><div class="kpi-wrap"><div class="kpi-left">
+                <div class="text-muted small">Enseignants</div>
+                <div class="h3 mb-1">{{ kpis.enseignants|default:0|intcomma }}</div>
+                <div class="text-muted small">Personnel enseignant</div>
+              </div><div class="kpi-icon"><i class="bi bi-person-badge"></i></div></div></div>
+            </div>
+          </div>
+          <div class="col-12 col-sm-6 col-lg-4">
+            <div class="card card-kpi kpi-classes">
+              <div class="card-body"><div class="kpi-wrap"><div class="kpi-left">
+                <div class="text-muted small">Classes</div>
+                <div class="h3 mb-1">{{ kpis.classes|default:0|intcomma }}</div>
+                <div class="text-muted small">Taux: <strong>{{ kpis.taux_occupation|default:"-" }}</strong></div>
+                <div class="text-muted small">{{ kpis.eleves_classes|default:0|intcomma }} / {{ kpis.capacite_totale|default:0|intcomma }}</div>
+              </div><div class="kpi-icon"><i class="bi bi-diagram-3"></i></div></div></div>
+            </div>
+          </div>
+          <div class="col-12 col-sm-6 col-lg-4">
+            <div class="card card-kpi kpi-paiements">
+              <div class="card-body"><div class="kpi-wrap"><div class="kpi-left">
+                <div class="text-muted small">Paiements</div>
+                <div class="h3 mb-1">{{ kpis.paiements_mois|default:0|intcomma }}</div>
+                <div class="text-muted small">Encaissé : <strong>{{ kpis.montant_encaisse|default:0|intcomma }}</strong></div>
+              </div><div class="kpi-icon"><i class="bi bi-cash-coin"></i></div></div></div>
+            </div>
+          </div>
+          <div class="col-12 col-sm-6 col-lg-4">
+            <div class="card card-kpi kpi-impayes">
+              <div class="card-body"><div class="kpi-wrap"><div class="kpi-left">
+                <div class="text-muted small">Impayés</div>
+                <div class="h3 mb-1">{{ kpis.impayes|default:0|intcomma }}</div>
+                <div class="text-muted small">Relances: <strong>{{ kpis.relances|default:0 }}</strong></div>
+              </div><div class="kpi-icon"><i class="bi bi-exclamation-circle"></i></div></div></div>
+            </div>
+          </div>
+          <div class="col-12 col-sm-6 col-lg-4">
+            <div class="card card-kpi kpi-impayes">
+              <div class="card-body"><div class="kpi-wrap"><div class="kpi-left">
+                <div class="text-muted small">Scolarités soldées</div>
+                <div class="h3 mb-1">{{ kpis.scolarites_soldees|default:0|intcomma }}</div>
+                <div class="text-muted small">Régularisées</div>
+              </div><div class="kpi-icon"><i class="bi bi-check2-circle"></i></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-xl-5">
+        <div class="stats-stack">
+          <div class="card card-donut">
+            <div class="card-header">
+              <div class="fw-semibold">Garçons / filles</div>
+              <div class="text-muted small">Nombre et taux</div>
+            </div>
+            <div class="card-body">
+              <div class="donut-layout">
+                <div class="donut-canvas-wrap">
+                  <canvas id="chartGender"></canvas>
+                </div>
+                <div class="donut-stats">
+                  <div class="donut-stat donut-stat-boy">
+                    <div class="donut-stat-label"><span class="stat-dot stat-dot-boy"></span>Garçons</div>
+                    <div class="donut-stat-value">{{ gender_stats.garcons.count|default:0|intcomma }}<span class="donut-stat-rate">{{ gender_stats.garcons.rate|default:0|floatformat:1 }}%</span></div>
+                  </div>
+                  <div class="donut-stat donut-stat-girl">
+                    <div class="donut-stat-label"><span class="stat-dot stat-dot-girl"></span>Filles</div>
+                    <div class="donut-stat-value">{{ gender_stats.filles.count|default:0|intcomma }}<span class="donut-stat-rate">{{ gender_stats.filles.rate|default:0|floatformat:1 }}%</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-donut">
+            <div class="card-header">
+              <div class="fw-semibold">Affectés / non affectés</div>
+              <div class="text-muted small">Répartition des statuts</div>
+            </div>
+            <div class="card-body">
+              <div class="donut-layout">
+                <div class="donut-canvas-wrap">
+                  <canvas id="chartAffectation"></canvas>
+                </div>
+                <div class="donut-stats">
+                  <div class="donut-stat donut-stat-aff">
+                    <div class="donut-stat-label"><span class="stat-dot stat-dot-aff"></span>Affectés</div>
+                    <div class="donut-stat-value">{{ affectation_stats.affectes.count|default:0|intcomma }}<span class="donut-stat-rate">{{ affectation_stats.affectes.rate|default:0|floatformat:1 }}%</span></div>
+                  </div>
+                  <div class="donut-stat donut-stat-naff">
+                    <div class="donut-stat-label"><span class="stat-dot stat-dot-naff"></span>Non affectés</div>
+                    <div class="donut-stat-value">{{ affectation_stats.non_affectes.count|default:0|intcomma }}<span class="donut-stat-rate">{{ affectation_stats.non_affectes.rate|default:0|floatformat:1 }}%</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-2">
+      <div class="col-12 col-xl-7">
+        <div class="card card-encaissements">
+          <div class="card-header d-flex align-items-center justify-content-between gap-2">
+            <div>
+              <div class="fw-semibold">Encaissements</div>
+              <div class="text-muted small">Évolution sur 6 mois</div>
+            </div>
+            <span class="badge text-bg-light border">Maj : {{ last_update|default:"-" }}</span>
+          </div>
+          <div class="card-body p-2">
+            <canvas id="chartPayments" height="82"></canvas>
+          </div>
+        </div>
+
+        <div class="card mt-2 card-encaissements">
+          <div class="card-header">
+            <div class="fw-semibold">Top 5 élèves</div>
+            <div class="text-muted small">Période : {{ top_eleves_periode_label|default:"-" }}</div>
+          </div>
+          <div class="card-body p-0">
+            {% if top_eleves %}
+              <ul class="top-eleves-list">
+                {% for b in top_eleves %}
+                  <li class="top-eleves-item">
+                    <div class="top-eleves-rank">{{ forloop.counter }}</div>
+                    {% if b.eleve.photo %}
+                      <img class="top-eleves-photo" src="{{ b.eleve.photo.url }}" alt="{{ b.eleve.nom }} {{ b.eleve.prenoms }}">
+                    {% else %}
+                      <div class="top-eleves-photo d-inline-flex align-items-center justify-content-center text-muted">
+                        <i class="bi bi-person"></i>
+                      </div>
+                    {% endif %}
+                    <div>
+                      <div class="top-eleves-name">{{ b.eleve.nom }} {{ b.eleve.prenoms }}</div>
+                      <div class="top-eleves-class">{{ b.classe_de_cour.libelle|default:"-" }}</div>
+                    </div>
+                    <div class="top-eleves-moy">{{ b.moy_generale|floatformat:2 }} / 20</div>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <div class="top-eleves-empty">Aucune moyenne disponible pour afficher le top 5.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-xl-5">
+        <div class="card mb-2 card-actions">
+          <div class="card-header">
+            <div class="fw-semibold">Actions rapides</div>
+            <div class="text-muted small">Tâches fréquentes</div>
+          </div>
+          <div class="card-body">
+            <div class="row g-1">
+              <div class="col-6"><a class="btn btn-outline-secondary w-100" href="{% url 'students:eleve_create' %}"><i class="bi bi-person-plus me-1"></i>Ajouter un élève</a></div>
+              <div class="col-6"><a class="btn btn-outline-secondary w-100" href="{% url 'students:eleve_list' %}"><i class="bi bi-people me-1"></i>Liste des élèves</a></div>
+              <div class="col-6"><a class="btn btn-outline-secondary w-100" href="{% url 'paiements:eleve_list' %}"><i class="bi bi-cash me-1"></i>Enregistrer un paiement</a></div>
+              <div class="col-6"><a class="btn btn-outline-secondary w-100" href="{% url 'paiements:paiement_list' %}"><i class="bi bi-printer me-1"></i>Imprimer un reçu</a></div>
+            </div>          </div>        </div>        <div class="card card-resume">
+          <div class="card-header">
+            <div class="fw-semibold">Résumé de l'école</div>
+            <div class="text-muted small">Informations clés</div>
+          </div>
+          <div class="card-body small py-2">
+            <div class="d-flex justify-content-between py-1 gap-2">
+              <span class="text-muted">École</span>
+              <span class="fw-semibold text-end">{{ ecole_active.nom_ecole|default:"-" }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-1 gap-2">
+              <span class="text-muted">Ville</span>
+              <span class="text-end">{{ ecole_active.ville|default:"-" }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-1 gap-2">
+              <span class="text-muted">Statut</span>
+              <span class="text-end">{{ ecole_active.get_statut_ecole_display|default:"-" }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-1 gap-2">
+              <span class="text-muted">DREN</span>
+              <span class="text-end">{{ ecole_active.dren|default:"-" }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="card card-activite">
+          <div class="card-header d-flex align-items-center justify-content-between gap-2">
+            <div>
+              <div class="fw-semibold">Activité récente</div>
+              <div class="text-muted small">Dernières opérations</div>
+            </div>
+            <a class="btn btn-sm btn-outline-light" href="{% url 'paiements:paiement_list' %}"><i class="bi bi-clock-history me-1"></i>Voir tout</a>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                  <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Detail</th>
+                    <th class="text-end">Montant</th>
+                    <th>Utilisateur</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for a in recent_activity %}
+                    <tr>
+                      <td class="text-muted small">{{ a.date }}</td>
+                      <td><span class="badge text-bg-light border">{{ a.type }}</span></td>
+                      <td>{{ a.detail }}</td>
+                      <td class="text-end">{{ a.montant|default:"-" }}</td>
+                      <td class="text-muted small">{{ a.user }}</td>
+                    </tr>
+                  {% empty %}
+                    <tr>
+                      <td colspan="5" class="text-center text-muted py-3">Aucune activité pour le moment.</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+{{ chart|json_script:"chart-data" }}
+{{ gender_chart|json_script:"gender-chart-data" }}
+{{ affectation_chart|json_script:"affectation-chart-data" }}
+<script>
+  const paymentsData = JSON.parse(document.getElementById('chart-data').textContent);
+  const genderData = JSON.parse(document.getElementById('gender-chart-data').textContent);
+  const affectationData = JSON.parse(document.getElementById('affectation-chart-data').textContent);
+
+  const paymentsCtx = document.getElementById('chartPayments');
+  if (paymentsCtx) {
+    new Chart(paymentsCtx, {
+      type: 'line',
+      data: {
+        labels: paymentsData.labels,
+        datasets: [{
+          label: 'Montant encaissé',
+          data: paymentsData.values,
+          borderColor: '#1798d6',
+          backgroundColor: 'rgba(23, 152, 214, 0.14)',
+          tension: 0.35,
+          fill: true,
+          pointRadius: 2.5,
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: {
+            display: true,
+            labels: { boxWidth: 10, boxHeight: 10, font: { size: 11 } }
+          }
+        },
+        scales: {
+          x: { ticks: { font: { size: 10 } } },
+          y: { beginAtZero: true, ticks: { font: { size: 10 } } }
+        }
+      }
+    });
+  }
+
+  function buildDonut(canvasId, payload, colors) {
+    const ctx = document.getElementById(canvasId);
+    if (!ctx) {
+      return;
+    }
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: payload.labels,
+        datasets: [{
+          data: payload.values,
+          backgroundColor: colors,
+          borderWidth: 0,
+          hoverOffset: 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        cutout: '76%',
+        layout: { padding: 2 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label(context) {
+                const total = context.dataset.data.reduce((sum, value) => sum + value, 0);
+                const value = context.raw || 0;
+                const rate = total ? ((value / total) * 100).toFixed(1) : '0.0';
+                return `${context.label}: ${value} (${rate}%)`;
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  buildDonut('chartGender', genderData, ['#2f6bff', '#f45b93']);
+  buildDonut('chartAffectation', affectationData, ['#1ea672', '#f39a3d']);
+</script>
+{% endblock %}
+
+
+
+
+
+

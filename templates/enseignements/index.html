@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Enseignements{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Enseignements</h1>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:enseignant_list' %}">Enseignants</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:matiere_list' %}">Matieres</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:soumatiere_list' %}">Soumatieres</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:jour_list' %}">Jours</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:plagehoraire_list' %}">Plages horaires</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:timetable_requirement_list' %}">Besoins horaires</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:official_hours_list' %}">Horaires officiels</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:pedagogical_rule_list' %}">Config pedagogique</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:timetable_teacher_level_assignment' %}">Affectation des classes</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:timetable_availability' %}">Disponibilites profs</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:timetable_generation' %}">Generation EDT</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:timetable_visualization' %}">Visualiser EDT</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:timetable_manual_edit' %}">Correction EDT</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:timetable_generation_report' %}">Rapports EDT</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:cours_list' %}">Cours</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:planning_cours' %}">Planning des cours</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:pointage_list' %}">Pointages</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:fairecourens_list' %}">FaireCourEns</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:classedecoursoumatiere_list' %}">ClasseCourSoumatiere</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:evaluation_list' %}">Evaluations</a></div>
+  <div class="col-md-4"><a class="btn btn-outline-primary w-100" href="{% url 'enseignements:bulletin_classe' %}">Bulletins</a></div>
+</div>
+{% endblock %}

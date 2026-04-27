@@ -1,0 +1,328 @@
+<!doctype html>
+{% load salary_extras %}
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Bulletin de paie - {{ salaire.nom_complet }}</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    :root {
+      --ink: #10263b;
+      --muted: #5d6875;
+      --line: #243749;
+      --soft: #e1e5ea;
+      --accent: #bd1f1f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #d7d7d7;
+      color: var(--ink);
+      font-family: "Times New Roman", serif;
+    }
+    .print-tools {
+      width: 210mm;
+      margin: 0 auto;
+      padding: 8px 0;
+    }
+    .print-tools button {
+      border: 1px solid #33495d;
+      background: #fff;
+      color: #10263b;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      background: #fff;
+      padding: 14mm;
+    }
+    .sheet {
+      min-height: calc(297mm - 28mm);
+      border: 1.6px solid var(--line);
+      padding: 8mm 9mm 10mm;
+    }
+    .header-top {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .header-top td {
+      vertical-align: top;
+      font-size: 11px;
+    }
+    .center { text-align: center; }
+    .right { text-align: right; }
+    .logo-wrap {
+      width: 90px;
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo {
+      max-width: 82px;
+      max-height: 72px;
+      object-fit: contain;
+    }
+    .ministry {
+      font-weight: 700;
+      line-height: 1.15;
+      text-transform: uppercase;
+    }
+    .school-name {
+      margin-top: 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .meta-line {
+      margin-top: 3px;
+      color: var(--muted);
+    }
+    .school-band {
+      margin-top: 7px;
+      padding: 3px 10px;
+      border: 1px solid #919aa3;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #cbced1 0%, #b5b8bc 100%);
+      color: #fff;
+      display: grid;
+      grid-template-columns: 120px 1fr 190px;
+      gap: 12px;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .printed-at {
+      margin-top: 6px;
+      font-size: 11px;
+      text-align: right;
+      color: var(--muted);
+    }
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-top: 14px;
+    }
+    .title {
+      font-size: 19px;
+      font-weight: 700;
+      text-transform: uppercase;
+      text-decoration: underline;
+      letter-spacing: .2px;
+    }
+    .year {
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .section-label {
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      text-decoration: underline;
+    }
+    .person-grid {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: 1fr 118px;
+      gap: 14px;
+      align-items: start;
+    }
+    .person-info {
+      display: grid;
+      grid-template-columns: 82px 14px 1fr;
+      row-gap: 7px;
+      column-gap: 4px;
+      font-size: 12px;
+      align-items: baseline;
+    }
+    .person-info .value {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .photo-box {
+      width: 118px;
+      height: 118px;
+      border: 1px solid #cfd3d8;
+      background: #ececec;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .intro {
+      margin-top: 22px;
+      font-size: 13px;
+    }
+    table.payroll {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 12px;
+    }
+    table.payroll td {
+      border: 1px solid #222;
+      padding: 6px 8px;
+    }
+    table.payroll td:first-child {
+      width: 64%;
+    }
+    table.payroll td:last-child {
+      width: 36%;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .net-row td {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .net-row td:last-child {
+      color: var(--accent);
+    }
+    .footer-meta {
+      margin-top: 88px;
+      text-align: right;
+      font-size: 13px;
+    }
+    .signatures {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .sign-box {
+      text-align: center;
+      min-height: 92px;
+    }
+    .sign-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      text-decoration: underline;
+      margin-bottom: 6px;
+    }
+    .sign-note {
+      font-size: 12px;
+      line-height: 1.15;
+    }
+    @media print {
+      body { background: #fff; }
+      .print-tools { display: none; }
+      .page { margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-tools">
+    <button type="button" onclick="window.print()">Imprimer</button>
+  </div>
+
+  <div class="page">
+    <div class="sheet">
+      <table class="header-top">
+        <tr>
+          <td style="width: 17%;">
+            <div class="logo-wrap">
+              {% if ecole.logo %}
+                <img src="{{ ecole.logo.url }}" alt="logo" class="logo">
+              {% endif %}
+            </div>
+          </td>
+          <td class="center" style="width: 50%;">
+            <div class="ministry">{{ ecole.entete_ligne3|default:"Ministere de l'Education Nationale et de l'Alphabetisation"|upper }}</div>
+            <div class="meta-line">DREN : {{ ecole.dren|default:"-" }}</div>
+            <div class="school-name">{{ ecole.nom_ecole|upper }}</div>
+          </td>
+          <td class="right" style="width: 33%;">
+            <div class="ministry" style="text-transform:none;">{{ ecole.entete_ligne1|default:"Republique de Côte d'Ivoire" }}</div>
+            <div class="ministry" style="text-transform:none;">{{ ecole.entete_ligne2|default:"Union - Discipline - Travail" }}</div>
+            <div class="meta-line" style="margin-top: 10px;">*******</div>
+            <div class="meta-line">Code : {{ ecole.code_ecole|default:ecole.code_unique|default:"-" }} &nbsp;&nbsp; Statut : {{ ecole.get_statut_ecole_display|default:ecole.statut_ecole|default:"-" }}</div>
+          </td>
+        </tr>
+      </table>
+
+      <div class="school-band">
+        <div>{{ ecole.nom_reduit|default:ecole.sigle_ecole|default:"-" }}</div>
+        <div>{{ ecole.contacts_telephoniques|default:"-" }}</div>
+        <div class="right">Annee Scolaire : {{ salaire.annee_scolaire.libelle|default:ecole.annee_scolaire|default:"-" }}</div>
+      </div>
+
+      <div class="printed-at">Imprime par : {{ printed_by }} , le {{ printed_at|date:"d/m/Y" }} a {{ printed_at|time:"H:i" }}</div>
+
+      <div class="title-row">
+        <div class="title">Bulletin de paie</div>
+        <div class="year">Annee Scolaire : {{ salaire.annee_scolaire.libelle|default:"-" }}</div>
+      </div>
+
+      <div class="section-label">Le/La Salarie(e)</div>
+
+      <div class="person-grid">
+        <div>
+          <div class="person-info">
+            <div>Matricule</div><div>:</div><div class="value">{{ salaire.personnel.matricule_personnel|default:"-" }}</div>
+            <div>Nom</div><div>:</div><div class="value">{{ salaire.personnel.nom_personnel|default:"-" }}</div>
+            <div>Prenoms</div><div>:</div><div class="value">{{ salaire.personnel.prenoms_personnel|default:"-" }}</div>
+            <div>Fonction</div><div>:</div><div class="value">{{ salaire.fonction|default:"-" }}</div>
+            <div>Telephone</div><div>:</div><div class="value">{{ salaire.personnel.telephone_personnel1|default:salaire.personnel.telephone_personnel2|default:"-" }}</div>
+          </div>
+        </div>
+        <div class="photo-box">
+          {% if salaire.personnel.photo_personnel %}
+            <img src="{{ salaire.personnel.photo_personnel.url }}" alt="Photo personnel">
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="intro">
+        Retribution des honoraires du mois d'{{ salaire.mois_salaire|month_label }} {{ salaire.mois_salaire|slice:"0:4" }}
+      </div>
+
+      <table class="payroll">
+        <tr>
+          <td>Montant brut a payer</td>
+          <td>{{ salaire.salaire_base|cfa }}</td>
+        </tr>
+        <tr>
+          <td>AVS</td>
+          <td>{{ salaire.avs|cfa }}</td>
+        </tr>
+        <tr>
+          <td>Cotisation <br> exceptionnelle</td>
+          <td>{{ salaire.cotisation_exceptionnelle|cfa }}</td>
+        </tr>
+        <tr class="net-row">
+          <td>Net a Payer</td>
+          <td>{{ salaire.montant_net|cfa }}</td>
+        </tr>
+      </table>
+
+      <div class="footer-meta">
+        Fait a {{ ecole.ville|default:"-" }} le {% if salaire.date_paiement %}{{ salaire.date_paiement|date:"d/m/Y" }}{% else %}{{ printed_at|date:"d/m/Y" }}{% endif %}
+      </div>
+
+      <div class="signatures">
+        <div class="sign-box">
+          <div class="sign-title">La Comptabilite</div>
+        </div>
+        <div class="sign-box">
+          <div class="sign-title">Le/La Salarie(e)</div>
+          <div class="sign-note">Signature precedee de la mention,<br>"Paye, Lu et Approuve"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

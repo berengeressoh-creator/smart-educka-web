@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Relances parents{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-1">Relances aux parents</h1>
+    <div class="text-muted small">Eleves avec modalite(s) non payee(s) - Annee {{ annee.libelle }}</div>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'paiements:paiement_list' %}">Retour</a>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Classe</label>
+        <select name="classe" class="form-select">
+          <option value="">Toutes</option>
+          {% for c in classes %}
+            <option value="{{ c.id }}" {% if classe_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Niveau</label>
+        <select name="niveau" class="form-select">
+          <option value="">Tous</option>
+          {% for n in niveaux %}
+            <option value="{{ n.id }}" {% if niveau_id == n.id|stringformat:"s" %}selected{% endif %}>{{ n.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Modalité</label>
+        <select name="modalite" class="form-select">
+          <option value="">Toutes (prochaine impayée)</option>
+          {% for m in modalites %}
+            <option value="{{ m.id_ref }}" {% if modalite_id == m.id_ref|stringformat:"s" %}selected{% endif %}>
+              {{ m.ordre }} - {{ m.libelle }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1 d-grid">
+        <button class="btn btn-primary" type="submit">Filtrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="classe" value="{{ classe_id }}">
+  <input type="hidden" name="niveau" value="{{ niveau_id }}">
+  <input type="hidden" name="modalite" value="{{ modalite_id }}">
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Date d'echeance (obligatoire)</label>
+          <input type="date" name="date_echeance" class="form-control" required>
+        </div>
+        <div class="col-md-8 d-flex gap-2">
+          <button class="btn btn-outline-secondary" type="submit" name="action" value="print">
+            Imprimer les fiches
+          </button>
+          <button class="btn btn-primary" type="submit" name="action" value="generate_messages">
+            Generer les messages (base)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th style="width:50px"><input type="checkbox" id="checkAll"></th>
+            <th>Matricule</th>
+            <th>Nom et prenoms</th>
+            <th>Classe</th>
+            <th>Niveau</th>
+            <th>Modalités impayées concernées</th>
+            <th class="text-end">Montant du</th>
+            <th>Telephone parent</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td><input type="checkbox" name="selected_ids" value="{{ row.frais_id }}" class="row-check"></td>
+              <td>{{ row.matricule }}</td>
+              <td>{{ row.nom }}</td>
+              <td>{{ row.classe }}</td>
+              <td>{{ row.niveau }}</td>
+              <td>{{ row.modalite_libelle }}</td>
+              <td class="text-end">{{ row.reste_modalite }}</td>
+              <td>{{ row.telephone|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="8" class="text-center text-muted py-4">Aucun eleve a relancer.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const checkAll = document.getElementById("checkAll");
+    if (!checkAll) return;
+    checkAll.addEventListener("change", function () {
+      document.querySelectorAll(".row-check").forEach((cb) => {
+        cb.checked = checkAll.checked;
+      });
+    });
+  })();
+</script>
+{% endblock %}

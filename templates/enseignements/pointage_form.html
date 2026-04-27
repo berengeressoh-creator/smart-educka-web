@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ title }}</h1>
+      <div class="text-muted small">Ecole active : {{ ecole_active.nom_ecole|default:"-" }} | Annee scolaire : {{ annee_active.libelle|default:"-" }}</div>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'enseignements:pointage_list' %}"><i class="bi bi-list-ul me-1"></i>Liste des pointages</a>
+      <span class="badge rounded-pill text-bg-light border px-3 py-2">Biometrique bientot disponible</span>
+    </div>
+  </div>
+
+  <form method="post" class="row g-3 align-items-start">
+    {% csrf_token %}
+
+    <div class="col-12 col-xl-4">
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white border-0 pb-0">
+          <h2 class="h5 mb-1">Pointage manuel</h2>
+          <p class="text-muted small mb-0">Definis la periode, coche les professeurs concernes, puis saisis leurs heures. La saisie des heures coche automatiquement le professeur.</p>
+        </div>
+        <div class="card-body">
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2">
+              {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label for="{{ form.mois_pointage.id_for_label }}" class="form-label">{{ form.mois_pointage.label }}</label>
+            {{ form.mois_pointage }}
+            {% for error in form.mois_pointage.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.date_debut.id_for_label }}" class="form-label">{{ form.date_debut.label }}</label>
+            {{ form.date_debut }}
+            {% for error in form.date_debut.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.date_fin.id_for_label }}" class="form-label">{{ form.date_fin.label }}</label>
+            {{ form.date_fin }}
+            {% for error in form.date_fin.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check2-circle me-1"></i>Valider le pointage
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 pb-0">
+          <h2 class="h5 mb-1">Pointage biometrique</h2>
+          <p class="text-muted small mb-0">Le flux biometrique sera branche ici apres le pointage manuel.</p>
+        </div>
+        <div class="card-body">
+          <div class="alert alert-secondary mb-0 small">L'interface est prete, mais l'import biometrique n'est pas encore active.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-8">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 pb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <h2 class="h5 mb-1">Professeurs de l'annee active</h2>
+            <p class="text-muted small mb-0">Seuls les professeurs coches seront enregistres. Chaque professeur coche doit avoir un nombre d'heures saisi. La saisie des heures active automatiquement la selection.</p>
+          </div>
+          <span class="badge rounded-pill text-bg-light border">{{ enseignants_rows|length }} professeur(s)</span>
+        </div>
+        <div class="card-body">
+          {% if has_enseignants %}
+            <div class="table-responsive">
+              <table class="table align-middle">
+                <thead>
+                  <tr>
+                    <th style="width: 90px;">
+                      <div class="form-check d-flex align-items-center gap-2 mb-0">
+                        <input class="form-check-input" type="checkbox" id="toggle-all-professeurs">
+                        <label class="form-check-label small fw-semibold" for="toggle-all-professeurs">Tous</label>
+                      </div>
+                    </th>
+                    <th>Professeur</th>
+                    <th style="width: 220px;">Nombre d'heures</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in enseignants_rows %}
+                    <tr>
+                      <td>
+                        <div class="form-check d-flex justify-content-center mb-0">
+                          <input
+                            class="form-check-input professeur-checkbox"
+                            type="checkbox"
+                            name="enseignant_ids"
+                            value="{{ row.enseignant.id }}"
+                            id="enseignant_{{ row.enseignant.id }}"
+                            {% if row.checked %}checked{% endif %}
+                          >
+                        </div>
+                      </td>
+                      <td>
+                        <label for="enseignant_{{ row.enseignant.id }}" class="fw-semibold d-block mb-0">{{ row.enseignant }}</label>
+                        <div class="text-muted small">{{ row.enseignant.type_prof_en_texte|default:"Professeur" }}</div>
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="0.25"
+                          min="0"
+                          class="form-control"
+                          name="nbre_heure_{{ row.enseignant.id }}"
+                          value="{{ row.heures }}"
+                          placeholder="Ex : 24"
+                        >
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="alert alert-warning mb-0">Aucun professeur rattache a l'ecole et a l'annee scolaire active n'a ete trouve.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('form[method="post"]');
+    const toggleAll = document.getElementById('toggle-all-professeurs');
+    const checkboxes = Array.from(document.querySelectorAll('.professeur-checkbox'));
+    const rows = Array.from(document.querySelectorAll('tbody tr'));
+    if (!form || !toggleAll || !checkboxes.length) return;
+
+    const syncMaster = () => {
+      toggleAll.checked = checkboxes.every((checkbox) => checkbox.checked);
+      toggleAll.indeterminate = !toggleAll.checked && checkboxes.some((checkbox) => checkbox.checked);
+    };
+
+    const syncRowFromHours = (input, checkbox) => {
+      checkbox.checked = input.value.trim() !== '';
+      syncMaster();
+    };
+
+    toggleAll.addEventListener('change', () => {
+      checkboxes.forEach((checkbox) => {
+        checkbox.checked = toggleAll.checked;
+      });
+      toggleAll.indeterminate = false;
+    });
+
+    checkboxes.forEach((checkbox) => checkbox.addEventListener('change', syncMaster));
+    rows.forEach((row) => {
+      const checkbox = row.querySelector('.professeur-checkbox');
+      const hoursInput = row.querySelector('input[name^="nbre_heure_"]');
+      if (!checkbox || !hoursInput) return;
+
+      if (hoursInput.value.trim() !== '') {
+        checkbox.checked = true;
+      }
+
+      hoursInput.addEventListener('input', () => syncRowFromHours(hoursInput, checkbox));
+      hoursInput.addEventListener('change', () => syncRowFromHours(hoursInput, checkbox));
+    });
+
+    form.addEventListener('submit', () => {
+      rows.forEach((row) => {
+        const checkbox = row.querySelector('.professeur-checkbox');
+        const hoursInput = row.querySelector('input[name^="nbre_heure_"]');
+        if (!checkbox || !hoursInput) return;
+        if (hoursInput.value.trim() !== '') {
+          checkbox.checked = true;
+        }
+      });
+    });
+
+    syncMaster();
+  });
+</script>
+{% endblock %}
+

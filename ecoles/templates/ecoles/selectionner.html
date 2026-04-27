@@ -1,0 +1,45 @@
+﻿{% extends 'base.html' %}
+{% block title %}Sélectionner une école{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-1">Sélectionner une école</h1>
+    <div class="text-muted small">Choisis l’établissement à utiliser.</div>
+  </div>
+</div>
+
+{% if ecoles %}
+  <div class="row g-3">
+    {% for ecole in ecoles %}
+      <div class="col-12 col-md-6 col-lg-4">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body">
+            <div class="fw-semibold mb-2">
+              🏫 {{ ecole.nom_ecole }}
+            </div>
+
+            <div class="text-muted small mb-3">
+              <div>🏙️ {{ ecole.ville|default:"—" }}</div>
+              <div>🧾 Code: {{ ecole.code_unique }}</div>
+              <div>🏫 Classes: {{ ecole.classes.count }}</div>
+              <div>👨‍🎓 Élèves: {{ ecole.eleve_set.count }}</div>
+            </div>
+
+            <form method="post" action="{% url 'ecoles:activer_ecole' ecole.id %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary w-100">
+                Utiliser cette école
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="alert alert-warning">
+    Aucune école disponible pour ton compte.
+  </div>
+{% endif %}
+{% endblock %}

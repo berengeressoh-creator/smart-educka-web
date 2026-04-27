@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Bulletins de classe{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Bulletins de classe</h1>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Classe</label>
+        <select class="form-select" name="classe_id" required>
+          <option value="">---------</option>
+          {% for classe in classes %}
+          <option value="{{ classe.id }}" {% if selected_classe and classe.id == selected_classe.id %}selected{% endif %}>
+            {{ classe.libelle }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Periode</label>
+        <select class="form-select" name="periode_id" required>
+          <option value="">---------</option>
+          {% for p in periodes %}
+          <option value="{{ p.id }}" {% if selected_periode and p.id == selected_periode.id %}selected{% endif %}>
+            {{ p.libelle }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Annee scolaire</label>
+        <select class="form-select" name="annee_id">
+          <option value="">---------</option>
+          {% for annee in annees %}
+          <option value="{{ annee.id }}" {% if selected_annee and annee.id == selected_annee.id %}selected{% endif %}>
+            {{ annee.libelle }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <button class="btn btn-primary" type="submit">Afficher</button>
+        {% if selected_classe and selected_periode and selected_annee %}
+        <a class="btn btn-outline-secondary ms-2 {% if not has_saved_bulletins %}disabled{% endif %}" target="_blank"
+           href="{% url 'enseignements:bulletin_print_all' %}?classe_id={{ selected_classe.id }}&periode_id={{ selected_periode.id }}&annee_id={{ selected_annee.id }}">
+          Imprimer tous les bulletins enregistres
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if selected_classe and selected_periode and selected_annee %}
+<div class="mb-3">
+  <form method="post" class="d-inline">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_bulletins">
+    <input type="hidden" name="classe_id" value="{{ selected_classe.id }}">
+    <input type="hidden" name="periode_id" value="{{ selected_periode.id }}">
+    <input type="hidden" name="annee_id" value="{{ selected_annee.id }}">
+    <button class="btn btn-outline-primary" type="submit">Generer et enregistrer les bulletins</button>
+  </form>
+  <span class="text-muted small ms-2">L'impression est disponible uniquement pour les bulletins enregistres.</span>
+</div>
+{% endif %}
+
+{% if bulletins %}
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-striped mb-0">
+      <thead>
+        <tr>
+          <th>Rang</th>
+          <th>Eleve</th>
+          {% for m in matieres %}
+          <th>{{ m.libelle_soumatiere }}</th>
+          {% endfor %}
+          <th>Moy. generale</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in bulletin_rows %}
+        <tr>
+          <td>{{ row.bulletin.rang_general }}</td>
+          <td>{{ row.bulletin.eleve.nom }} {{ row.bulletin.eleve.prenoms }}</td>
+          {% for note in row.notes_par_matiere %}
+          <td>{{ note|default:"-" }}</td>
+          {% endfor %}
+          <td><strong>{{ row.bulletin.moy_generale }}</strong></td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-primary {% if not row.bulletin.verifie_enregistrement %}disabled{% endif %}" target="_blank" href="{% url 'enseignements:bulletin_print' row.bulletin.id %}">
+              Imprimer
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

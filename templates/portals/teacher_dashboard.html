@@ -1,0 +1,194 @@
+{% extends "portal_base.html" %}
+
+{% block title %}{{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="portal-stat-card">
+      <div class="portal-stat-kicker">Classes actives</div>
+      <div class="portal-stat-value">{{ teacher_classes_count }}</div>
+      <div class="text-muted small">Classes dans lesquelles vous enseignez actuellement.</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="portal-stat-card">
+      <div class="portal-stat-kicker">Eleves suivis</div>
+      <div class="portal-stat-value">{{ teacher_students_count }}</div>
+      <div class="text-muted small">Effectif total visible dans votre espace professeur.</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="portal-stat-card">
+      <div class="portal-stat-kicker">Evaluations</div>
+      <div class="portal-stat-value">{{ teacher_evaluations_count }}</div>
+      <div class="text-muted small">Evaluations deja creees pour votre ecole et vos classes.</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="portal-section mb-4">
+      <div class="portal-section-head">
+        <div>
+          <h2 class="portal-section-title">Vue d'ensemble de vos classes</h2>
+          <p class="portal-section-subtitle">Chaque carte reprend l'effectif et les matieres visibles dans votre perimetre.</p>
+        </div>
+      </div>
+      <div class="portal-section-body">
+        <div class="row g-3">
+          {% for card in class_cards %}
+            <div class="col-md-6">
+              <div class="portal-stat-card h-100">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                  <div>
+                    <div class="fw-semibold">{{ card.classe.libelle }}</div>
+                    <div class="text-muted small">{{ card.classe.niveau.libelle }}{% if card.classe.annee_scolaire %} - {{ card.classe.annee_scolaire.libelle }}{% endif %}</div>
+                  </div>
+                  <span class="badge text-bg-light">{{ card.effectif }} eleve{{ card.effectif|pluralize }}</span>
+                </div>
+                <div class="mt-3 small text-muted">Matieres et sous-matieres visibles</div>
+                <div class="mt-2 d-flex flex-wrap gap-2">
+                  {% for soumatiere in card.soumatieres %}
+                    <span class="badge rounded-pill text-bg-success-subtle text-success-emphasis">{{ soumatiere.libelle_soumatiere }}</span>
+                  {% empty %}
+                    <span class="text-muted small">Aucune sous-matiere rattachee.</span>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          {% empty %}
+            <div class="col-12">
+              <div class="alert alert-info mb-0">Aucune classe n'est encore liee a votre profil.</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="portal-section">
+      <div class="portal-section-head">
+        <div>
+          <h2 class="portal-section-title">Evaluations recentes</h2>
+          <p class="portal-section-subtitle">Acces rapide a la saisie des notes et au suivi des evaluations deja publiees.</p>
+        </div>
+      </div>
+      <div class="portal-section-body">
+        <div class="table-responsive">
+          <table class="table portal-table">
+            <thead>
+              <tr>
+                <th>Evaluation</th>
+                <th>Classe</th>
+                <th>Periode</th>
+                <th>Date</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for evaluation in recent_evaluations %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ evaluation.libelle_evaluation }}</div>
+                    <div class="text-muted small">{{ evaluation.soumatiere.libelle_soumatiere }}</div>
+                  </td>
+                  <td>{{ evaluation.classe_de_cour.libelle }}</td>
+                  <td>{{ evaluation.periode.libelle }}</td>
+                  <td>{{ evaluation.date_evaluation|date:"d/m/Y" }}</td>
+                  <td class="text-end">
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'teacher_evaluation_notes' evaluation.pk %}">Saisir les notes</a>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Aucune evaluation recente.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="portal-section mb-4">
+      <div class="portal-section-head">
+        <div>
+          <h2 class="portal-section-title">Notes recentes</h2>
+          <p class="portal-section-subtitle">Dernieres notes enregistrees dans vos evaluations.</p>
+        </div>
+      </div>
+      <div class="portal-section-body">
+        <div class="table-responsive">
+          <table class="table portal-table">
+            <thead>
+              <tr>
+                <th>Eleve</th>
+                <th>Evaluation</th>
+                <th class="text-end">Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for note in recent_notes %}
+                <tr>
+                  <td>{{ note.eleve.nom }} {{ note.eleve.prenoms }}</td>
+                  <td>
+                    <div class="fw-semibold">{{ note.evaluation.libelle_evaluation }}</div>
+                    <div class="text-muted small">{{ note.evaluation.classe_de_cour.libelle }}</div>
+                  </td>
+                  <td class="text-end">{{ note.note }}/{{ note.evaluation.bareme }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="3" class="text-center text-muted py-4">Aucune note enregistree pour le moment.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="portal-section">
+      <div class="portal-section-head">
+        <div>
+          <h2 class="portal-section-title">Absences recentes</h2>
+          <p class="portal-section-subtitle">Dernieres absences saisies sur vos classes.</p>
+        </div>
+      </div>
+      <div class="portal-section-body">
+        <div class="table-responsive">
+          <table class="table portal-table">
+            <thead>
+              <tr>
+                <th>Eleve</th>
+                <th>Date</th>
+                <th>Periode</th>
+                <th class="text-end">Heures</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for absence in recent_absences %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ absence.eleve.nom }} {{ absence.eleve.prenoms }}</div>
+                    <div class="text-muted small">{{ absence.classe_de_cour.libelle }}</div>
+                  </td>
+                  <td>{{ absence.date_absence|date:"d/m/Y" }}</td>
+                  <td>{{ absence.periode.libelle }}</td>
+                  <td class="text-end">
+                    {{ absence.heures }}
+                    {% if absence.est_justifiee %}
+                      <span class="badge text-bg-success ms-1">Justifiee</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4">Aucune absence recente.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Personnel administratif{% endblock %}
+
+{% block content %}
+<div class="list-page">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h4 mb-1 list-title">
+        <span class="title-icon"><i class="bi bi-person-workspace"></i></span>
+        Personnel administratif
+      </h1>
+      <div class="text-muted small">Liste du personnel non enseignant</div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'enseignements:personnel_admin_list_print' %}{% if print_query %}?{{ print_query }}{% endif %}" target="_blank" class="btn btn-outline-dark {% if not result_count %}disabled{% endif %}" {% if not result_count %}aria-disabled="true"{% endif %}>
+        <i class="bi bi-printer me-1"></i>Imprimer la liste
+      </a>
+      <a href="{% url 'enseignements:fonction_admin_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-briefcase me-1"></i>Fonctions admin
+      </a>
+      <a href="{% url 'enseignements:personnel_admin_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i>Ajouter personnel
+      </a>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-6">
+          <label for="id_annee_scolaire" class="form-label">Année scolaire</label>
+          <select id="id_annee_scolaire" name="annee_scolaire" class="form-select">
+            <option value="">Toutes les années</option>
+            {% for annee in annees %}
+              <option value="{{ annee.id }}" {% if selected_annee_id == annee.id|stringformat:"s" %}selected{% endif %}>{{ annee.libelle }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-6 d-flex gap-2">
+          <button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-funnel me-1"></i>Filtrer</button>
+          <a href="{% url 'enseignements:personnel_admin_list' %}" class="btn btn-outline-secondary flex-fill">Réinitialiser</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header bg-white border-0 pb-0 d-flex justify-content-between align-items-center gap-2">
+      <div class="text-muted small">
+        Résultats : {{ result_count }}
+        {% if selected_annee %}| Année scolaire : {{ selected_annee.libelle }}{% elif annee_active %}| Année active : {{ annee_active.libelle }}{% endif %}
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table list-table mb-0 align-middle">
+        <thead>
+          <tr>
+            <th>Photo</th>
+            <th>Matricule</th>
+            <th>Nom complet</th>
+            <th>Fonction admin</th>
+            <th>Contact</th>
+            <th>Mail</th>
+            <th>Compte logiciel</th>
+            <th class="text-end text-nowrap">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in personnels %}
+            <tr>
+              <td>
+                {% if p.photo_personnel %}
+                  <img src="{{ p.photo_personnel.url }}" alt="Photo" class="rounded-circle border" style="width:38px;height:38px;object-fit:cover;">
+                {% else %}
+                  <span class="d-inline-flex align-items-center justify-content-center rounded-circle border bg-light text-muted" style="width:38px;height:38px;">
+                    <i class="bi bi-person"></i>
+                  </span>
+                {% endif %}
+              </td>
+              <td class="fw-semibold">{{ p.matricule_personnel }}</td>
+              <td>{{ p.nom_personnel }} {{ p.prenoms_personnel }}</td>
+              <td>{{ p.fonction_admin.libelle_fonction|default:"-" }}</td>
+              <td>{{ p.telephone_personnel1|default:"-" }}</td>
+              <td>{{ p.email|default:"-" }}</td>
+              <td>
+                {% if p.user %}
+                  {{ p.user.username }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                <a href="{% url 'enseignements:personnel_admin_update' p.id %}" class="btn btn-sm btn-action btn-action-edit" title="Modifier" aria-label="Modifier">
+                  <i class="bi bi-pencil-square"></i>
+                </a>
+                <form method="post" action="{% url 'enseignements:personnel_admin_delete' p.id %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-action btn-action-delete" title="Supprimer" aria-label="Supprimer">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="8" class="text-center text-muted py-4">Aucun personnel administratif.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "enseignements/_pagination.html" %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Classe - soumatière{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Classe - soumatière</h1>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h6 mb-3">{% if editing %}Modifier{% else %}Ajouter{% endif %}</h2>
+        <form method="post" novalidate id="soumatiereNiveauForm">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.soumatiere.id_for_label }}">Soumatière</label>
+            {{ form.soumatiere }}
+            {% for error in form.soumatiere.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.niveau.id_for_label }}">Niveau</label>
+            {{ form.niveau }}
+            {% for error in form.niveau.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.coef_matiere.id_for_label }}">Coefficient</label>
+            {{ form.coef_matiere }}
+            {% for error in form.coef_matiere.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.libelle_soumatiere.id_for_label }}">Libellé (auto)</label>
+            {{ form.libelle_soumatiere }}
+            {% if form.libelle_soumatiere.help_text %}
+              <div class="form-text">{{ form.libelle_soumatiere.help_text }}</div>
+            {% endif %}
+          </div>
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2">
+              {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{% if editing %}Mettre à jour{% else %}Enregistrer{% endif %}</button>
+            <a class="btn btn-outline-secondary" href="{% url 'enseignements:classedecoursoumatiere_list' %}">Nouveau</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-striped table-hover mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Soumatière</th>
+                <th>Niveau</th>
+                <th>Coefficient</th>
+                <th>Matière</th>
+                <th class="text-end" style="width: 220px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+                <tr {% if edit_soumatiere_id == item.soumatiere_id and edit_niveau_id == item.niveau_id %}class="table-primary-subtle"{% endif %}>
+                  <td>{{ item.soumatiere.libelle_soumatiere }}</td>
+                  <td>{{ item.niveau.libelle|default:"-" }}</td>
+                  <td>{{ item.coefficient }}</td>
+                  <td>{{ item.soumatiere.matiere.libelle_matiere }}</td>
+                  <td class="text-end">
+                    <a class="btn btn-sm btn-outline-secondary"
+                       href="{% url 'enseignements:classedecoursoumatiere_list' %}?soumatiere={{ item.soumatiere_id }}&niveau={{ item.niveau_id }}">
+                      Modifier
+                    </a>
+                    <form method="post" class="d-inline">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="delete">
+                      <input type="hidden" name="soumatiere_id" value="{{ item.soumatiere_id }}">
+                      <input type="hidden" name="niveau_id" value="{{ item.niveau_id }}">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                    </form>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-3">Aucune donnée</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% include "enseignements/_pagination.html" %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const soumatiereSelect = document.getElementById("id_soumatiere");
+    const niveauSelect = document.getElementById("id_niveau");
+    const libelleInput = document.getElementById("id_libelle_soumatiere");
+
+    function updateLibelleAuto() {
+      if (!soumatiereSelect || !niveauSelect || !libelleInput) return;
+      const soumatiereText = soumatiereSelect.options[soumatiereSelect.selectedIndex]?.text || "";
+      const niveauText = niveauSelect.options[niveauSelect.selectedIndex]?.text || "";
+      if (!soumatiereText || soumatiereText === "---------" || !niveauText || niveauText === "---------") {
+        libelleInput.value = "";
+        return;
+      }
+      libelleInput.value = `${soumatiereText} - ${niveauText}`;
+    }
+
+    if (soumatiereSelect && niveauSelect) {
+      soumatiereSelect.addEventListener("change", updateLibelleAuto);
+      niveauSelect.addEventListener("change", updateLibelleAuto);
+      updateLibelleAuto();
+    }
+  })();
+</script>
+{% endblock %}

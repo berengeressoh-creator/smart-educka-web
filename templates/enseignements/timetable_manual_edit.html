@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Correction manuelle EDT{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Correction manuelle de l'emploi du temps</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'enseignements:timetable_visualization' %}">Retour a la visualisation</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Deplacer un cours</h2>
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button class="btn btn-primary" type="submit">Enregistrer le deplacement</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Cours recents</h2>
+        <div class="table-responsive">
+          <table class="table table-striped align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Classe</th>
+                <th>Jour</th>
+                <th>Horaire</th>
+                <th>Matiere</th>
+                <th>Professeur</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in recent_courses %}
+                <tr>
+                  <td>{{ item.classe_de_cour.libelle }}</td>
+                  <td>{{ item.jour.jour }}</td>
+                  <td>{{ item.plage_horaire.plage_horaire }}</td>
+                  <td>{{ item.matiere.libelle_matiere|default:"-" }}</td>
+                  <td>{{ item.enseignant|default:"-" }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Aucun cours disponible.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

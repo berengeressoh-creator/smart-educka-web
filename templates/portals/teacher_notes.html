@@ -1,0 +1,137 @@
+{% extends "portal_base.html" %}
+
+{% block title %}{{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="portal-section mb-4">
+  <div class="portal-section-head">
+    <div>
+      <h2 class="portal-section-title">Filtres de consultation</h2>
+      <p class="portal-section-subtitle">Choisissez d'abord une classe et une sous-matiere pour afficher les notes correspondantes.</p>
+    </div>
+  </div>
+  <div class="portal-section-body">
+    <form method="get" class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Classe</label>
+        <select name="classe" class="form-select">
+          <option value="">Selectionner</option>
+          {% for classe in classes %}
+            <option value="{{ classe.id }}" {% if selected.classe == classe.id|stringformat:"s" %}selected{% endif %}>{{ classe.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Sous-matiere</label>
+        <select name="soumatiere" class="form-select">
+          <option value="">Selectionner</option>
+          {% for soumatiere in soumatieres %}
+            <option value="{{ soumatiere.id }}" {% if selected.soumatiere == soumatiere.id|stringformat:"s" %}selected{% endif %}>{{ soumatiere.libelle_soumatiere }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Periode</label>
+        <select name="periode" class="form-select">
+          <option value="">Toutes les periodes</option>
+          {% for periode in periodes %}
+            <option value="{{ periode.id }}" {% if selected.periode == periode.id|stringformat:"s" %}selected{% endif %}>{{ periode.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Evaluation</label>
+        <select name="evaluation" class="form-select">
+          <option value="">Toutes les evaluations</option>
+          {% for evaluation in evaluations %}
+            <option value="{{ evaluation.id }}" {% if selected.evaluation == evaluation.id|stringformat:"s" %}selected{% endif %}>{{ evaluation.libelle_evaluation }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Eleve</label>
+        <select name="eleve" class="form-select">
+          <option value="">Tous les eleves</option>
+          {% for eleve in eleves %}
+            <option value="{{ eleve.id }}" {% if selected.eleve == eleve.id|stringformat:"s" %}selected{% endif %}>{{ eleve.nom }} {{ eleve.prenoms }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Recherche libre</label>
+        <input type="text" name="q" value="{{ selected.q }}" class="form-control" placeholder="Nom, matricule ou evaluation">
+      </div>
+      <div class="col-12 d-flex justify-content-end">
+        <button type="submit" class="btn btn-primary">Afficher</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="portal-section">
+  <div class="portal-section-head">
+    <div>
+      <h2 class="portal-section-title">Resultats</h2>
+      <p class="portal-section-subtitle">Les notes affichees correspondent strictement a votre perimetre d'enseignement.</p>
+    </div>
+  </div>
+  <div class="portal-section-body">
+    {% if not can_show_results %}
+      <div class="alert alert-info mb-0">Selectionnez au minimum une classe et une sous-matiere pour consulter les notes.</div>
+    {% else %}
+      <div class="table-responsive">
+        <table class="table portal-table">
+          <thead>
+            <tr>
+              <th>Eleve</th>
+              <th>Evaluation</th>
+              <th>Periode</th>
+              <th class="text-end">Note</th>
+              <th class="text-end">Sur 20</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for note in notes %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ note.eleve.nom }} {{ note.eleve.prenoms }}</div>
+                  <div class="text-muted small">{{ note.eleve.matricule }}</div>
+                </td>
+                <td>
+                  <div class="fw-semibold">{{ note.evaluation.libelle_evaluation }}</div>
+                  <div class="text-muted small">{{ note.evaluation.date_evaluation|date:"d/m/Y" }}</div>
+                </td>
+                <td>{{ note.evaluation.periode.libelle }}</td>
+                <td class="text-end">{{ note.note }}/{{ note.evaluation.bareme }}</td>
+                <td class="text-end">{{ note.note_sur_20|floatformat:2 }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">Aucune note ne correspond aux filtres choisis.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if page_obj.paginator.num_pages > 1 %}
+        <div class="d-flex justify-content-end mt-3">
+          <nav aria-label="Pagination notes">
+            <ul class="pagination mb-0">
+              {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Precedent</a></li>
+              {% else %}
+                <li class="page-item disabled"><span class="page-link">Precedent</span></li>
+              {% endif %}
+              <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+              {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivant</a></li>
+              {% else %}
+                <li class="page-item disabled"><span class="page-link">Suivant</span></li>
+              {% endif %}
+            </ul>
+          </nav>
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

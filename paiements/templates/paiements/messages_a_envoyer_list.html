@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Messages à envoyer{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-1">Messages à envoyer</h1>
+    <div class="text-muted small">File SMS - simulation retour serveur</div>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'paiements:paiement_list' %}">Retour</a>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Statut</label>
+        <select name="statut" class="form-select">
+          <option value="" {% if not statut %}selected{% endif %}>Tous</option>
+          <option value="EN_ATTENTE" {% if statut == "EN_ATTENTE" %}selected{% endif %}>En attente</option>
+          <option value="ENVOYE" {% if statut == "ENVOYE" %}selected{% endif %}>Envoyé</option>
+          <option value="ECHEC" {% if statut == "ECHEC" %}selected{% endif %}>Échec</option>
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Recherche</label>
+        <input name="q" value="{{ q }}" class="form-control" placeholder="Matricule, nom, prénom, téléphone">
+      </div>
+      <div class="col-md-2 d-grid">
+        <button class="btn btn-primary" type="submit">Filtrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Date</th>
+          <th>Élève</th>
+          <th>Téléphone</th>
+          <th>Message</th>
+          <th>Statut</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in messages_list %}
+          <tr>
+            <td>{{ m.date_message }}</td>
+            <td>{{ m.nom_et_prenom }}</td>
+            <td>{{ m.telephone|default:"-" }}</td>
+            <td style="max-width: 520px; white-space: normal;">{{ m.message_parent }}</td>
+            <td>
+              {% if m.statut_envoi_serveur == "ENVOYE" %}
+                <span class="badge text-bg-success">Envoyé</span>
+              {% elif m.statut_envoi_serveur == "ECHEC" %}
+                <span class="badge text-bg-danger">Échec</span>
+              {% else %}
+                <span class="badge text-bg-warning">En attente</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              {% if m.statut_envoi_serveur != "ENVOYE" %}
+                <form method="post" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="mark_sent">
+                  <input type="hidden" name="message_id" value="{{ m.id }}">
+                  <button class="btn btn-sm btn-outline-success">Marquer comme envoyé</button>
+                </form>
+              {% endif %}
+              {% if m.statut_envoi_serveur != "ECHEC" %}
+                <form method="post" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="mark_failed">
+                  <input type="hidden" name="message_id" value="{{ m.id }}">
+                  <button class="btn btn-sm btn-outline-danger">Marquer échec</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">Aucun message trouvé.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

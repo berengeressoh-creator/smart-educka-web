@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Disponibilites professeurs{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Disponibilites des professeurs</h1>
+</div>
+
+<div class="card shadow-sm border-0 mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold" for="{{ filter_form.annee_scolaire.id_for_label }}">Annee scolaire</label>
+        {{ filter_form.annee_scolaire }}
+      </div>
+      <div class="col-md-5">
+        <label class="form-label fw-semibold" for="{{ filter_form.professeur.id_for_label }}">Professeur</label>
+        {{ filter_form.professeur }}
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-outline-primary" type="submit">Afficher</button>
+        <a class="btn btn-outline-secondary" href="{% url 'enseignements:timetable_availability' %}">Reinitialiser</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body">
+    {% if selected_professeur and selected_annee %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="professeur" value="{{ selected_professeur.id }}">
+        <input type="hidden" name="annee_scolaire" value="{{ selected_annee.id }}">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h2 class="h6 mb-1">{{ selected_professeur }}</h2>
+            <div class="text-muted small">
+              Coche les cases pour declarer les creneaux disponibles.
+              Volume horaire actuel : <strong>{{ selected_professeur.volume_horaire|default:"0" }} h/semaine</strong>.
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit">Enregistrer</button>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold" for="id_volume_horaire">Nombre d'heures par semaine</label>
+            <input
+              class="form-control"
+              id="id_volume_horaire"
+              min="0"
+              name="volume_horaire"
+              step="0.5"
+              type="number"
+              value="{{ selected_professeur.volume_horaire|default:'0' }}"
+            >
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Plage horaire</th>
+                {% for jour in jours %}
+                  <th class="text-center">
+                    <div>{{ jour.jour }}</div>
+                    <input
+                      class="form-check-input mt-1 js-day-toggle"
+                      data-day-id="{{ jour.id }}"
+                      title="Tout selectionner / deselectionner"
+                      type="checkbox"
+                    >
+                  </th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in grid_rows %}
+                <tr>
+                  <th>{{ row.plage.plage_horaire }}</th>
+                  {% for cell in row.cells %}
+                    <td class="text-center">
+                      <input class="form-check-input js-availability-cell" data-day-id="{{ cell.jour.id }}" type="checkbox" name="disponibilites" value="{{ cell.key }}" {% if cell.checked %}checked{% endif %}>
+                    </td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </form>
+    {% else %}
+      <div class="text-center text-muted py-4">Selectionne une annee scolaire et un professeur pour parametrer les disponibilites.</div>
+    {% endif %}
+  </div>
+</div>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".js-day-toggle").forEach(function (toggle) {
+      const dayId = toggle.dataset.dayId;
+      const cells = Array.from(document.querySelectorAll('.js-availability-cell[data-day-id="' + dayId + '"]'));
+      const refresh = function () {
+        toggle.checked = cells.length > 0 && cells.every(function (cell) { return cell.checked; });
+        toggle.indeterminate = cells.some(function (cell) { return cell.checked; }) && !toggle.checked;
+      };
+      toggle.addEventListener("change", function () {
+        cells.forEach(function (cell) {
+          cell.checked = toggle.checked;
+        });
+        refresh();
+      });
+      cells.forEach(function (cell) {
+        cell.addEventListener("change", refresh);
+      });
+      refresh();
+    });
+  });
+</script>
+{% endblock %}

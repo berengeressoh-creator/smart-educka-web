@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% load salary_extras %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .salary-shell {
+    background: linear-gradient(180deg, #f8fbff 0%, #eef4fb 100%);
+    border: 1px solid #d8e3ef;
+    border-radius: 24px;
+    padding: 1.25rem;
+  }
+  .salary-toolbar,
+  .salary-filters,
+  .salary-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: end;
+  }
+  .salary-filters .form-field {
+    min-width: 220px;
+  }
+  .salary-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .9rem;
+  }
+  .salary-kpi {
+    background: #fff;
+    border: 1px solid #d9e4ef;
+    border-radius: 18px;
+    padding: .95rem 1rem;
+    box-shadow: 0 14px 28px rgba(16, 40, 74, .06);
+  }
+  .salary-kpi-label {
+    color: #6b7d93;
+    font-size: .8rem;
+    margin-bottom: .15rem;
+  }
+  .salary-kpi-value {
+    color: #173451;
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+  .salary-table {
+    font-size: .82rem;
+  }
+  .salary-table th,
+  .salary-table td {
+    vertical-align: middle;
+  }
+  .salary-teacher-col {
+    width: 17rem;
+    min-width: 17rem;
+  }
+  .salary-teacher-name {
+    font-size: .79rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .salary-actions {
+    width: 7.5rem;
+    white-space: nowrap;
+  }
+  .salary-status-switch .form-check-input {
+    cursor: pointer;
+  }
+  @media (max-width: 991.98px) {
+    .salary-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767.98px) {
+    .salary-shell { padding: .9rem; border-radius: 18px; }
+    .salary-summary { grid-template-columns: 1fr; }
+    .salary-filters .form-field { min-width: 100%; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ title }}</h1>
+      <div class="text-muted small">Ecole active : {{ ecole_active.nom_ecole|default:"-" }} | Annee scolaire : {{ annee_active.libelle|default:"-" }}</div>
+    </div>
+    <div class="salary-toolbar">
+      <a class="btn btn-outline-dark" href="{{ paid_list_url }}">
+        <i class="bi bi-journal-check me-1"></i>Voir les salaires payes
+      </a>
+    </div>
+  </div>
+
+  <div class="salary-shell">
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-xl-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white border-0 pb-0">
+            <h2 class="h5 mb-1">Calculer ou actualiser un mois</h2>
+            <p class="text-muted small mb-0">Le calcul reprend le total des heures pointees pour chaque professeur du mois choisi.</p>
+          </div>
+          <div class="card-body">
+            <form method="post" class="salary-actions-row">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="calculate">
+              <div class="form-field">
+                <label for="{{ generation_form.mois_salaire.id_for_label }}" class="form-label">{{ generation_form.mois_salaire.label }}</label>
+                {{ generation_form.mois_salaire }}
+                {% for error in generation_form.mois_salaire.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+              </div>
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-calculator me-1"></i>Calculer le mois
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-xl-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white border-0 pb-0">
+            <h2 class="h5 mb-1">Filtrer les salaires a payer</h2>
+            <p class="text-muted small mb-0">Chaque ligne affiche le total des heures effectuees sur le mois selectionne.</p>
+          </div>
+          <div class="card-body">
+            <form method="get" class="salary-filters">
+              <div class="form-field">
+                <label for="salary-month-filter" class="form-label">Mois</label>
+                <input id="salary-month-filter" type="month" name="mois_salaire" value="{{ mois_filter }}" class="form-control">
+              </div>
+              <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-funnel me-1"></i>Filtrer
+              </button>
+              <a href="{% url 'enseignements:salaire_enseignant_list' %}" class="btn btn-outline-secondary">Reinitialiser</a>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-12">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white border-0 pb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <h2 class="h5 mb-1">Synthese</h2>
+              <p class="text-muted small mb-0">Vacataire : brut = heures x taux horaire. Permanent : brut = salaire fixe du profil.</p>
+            </div>
+            <form method="post" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="save_validated">
+              <input type="hidden" name="mois_salaire_filter" value="{{ mois_filter }}">
+              <button type="submit" class="btn btn-success" {% if not validated_count %}disabled{% endif %}>
+                <i class="bi bi-save me-1"></i>Enregistrer les salaires valides
+              </button>
+            </form>
+          </div>
+          <div class="card-body">
+            <div class="salary-summary">
+              <div class="salary-kpi">
+                <div class="salary-kpi-label">Lignes a payer</div>
+                <div class="salary-kpi-value">{{ result_count }}</div>
+              </div>
+              <div class="salary-kpi">
+                <div class="salary-kpi-label">Lignes validees</div>
+                <div class="salary-kpi-value">{{ validated_count }}</div>
+              </div>
+              <div class="salary-kpi">
+                <div class="salary-kpi-label">Montant brut cumule</div>
+                <div class="salary-kpi-value">{{ total_brut|floatformat:2 }}</div>
+              </div>
+              <div class="salary-kpi">
+                <div class="salary-kpi-label">Montant net cumule</div>
+                <div class="salary-kpi-value">{{ total_net|floatformat:2 }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white border-0 pb-0">
+        <h2 class="h5 mb-1">Tableau des salaires enseignants a payer</h2>
+        <p class="text-muted small mb-0">Heures = total des heures du professeur sur le mois de la ligne.</p>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0 salary-table">
+            <thead>
+              <tr>
+                <th class="salary-teacher-col">Enseignant</th>
+                <th>Mois</th>
+                <th>Type</th>
+                <th class="text-end">Heures</th>
+                <th class="text-end">Volume horaire</th>
+                <th class="text-end">Brut</th>
+                <th class="text-end">Heure sup.</th>
+                <th class="text-end">Montant heure sup.</th>
+                <th class="text-end">Prime</th>
+                <th class="text-end">Taxe</th>
+                <th class="text-end">Avance</th>
+                <th class="text-end">Cotisation</th>
+                <th class="text-end">Net</th>
+                <th class="text-center">Valider</th>
+                <th>Statut</th>
+                <th class="text-end salary-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in salaires %}
+                <tr>
+                  <td class="salary-teacher-col"><div class="salary-teacher-name">{{ item.nom_prenom_ens|default:item.enseignant }}</div></td>
+                  <td>{{ item.mois_salaire|month_label }}</td>
+                  <td>{{ item.type_prof|default:"-" }}</td>
+                  <td class="text-end">{{ item.total_heures_effectuees|floatformat:2 }}</td>
+                  <td class="text-end">
+                    {% if item.type_prof|lower == "permanent" %}
+                      {{ item.enseignant.volume_horaire|floatformat:2 }}
+                    {% else %}
+                      -
+                    {% endif %}
+                  </td>
+                  <td class="text-end">{{ item.montant_brut|floatformat:2 }}</td>
+                  <td class="text-end">{{ item.heure_supplementaire|floatformat:2 }}</td>
+                  <td class="text-end">{{ item.montant_heure_supplementaire|floatformat:2 }}</td>
+                  <td class="text-end">{{ item.prime|floatformat:2 }}</td>
+                  <td class="text-end">{{ item.taxe_preleve|floatformat:2 }}</td>
+                  <td class="text-end">{{ item.avance_salaire|floatformat:2 }}</td>
+                  <td class="text-end">{{ item.cotisation_exceptionnelle|floatformat:2 }}</td>
+                  <td class="text-end fw-semibold">{{ item.montant_net|floatformat:2 }}</td>
+                  <td class="text-center">
+                    <form method="post" action="{% url 'enseignements:salaire_enseignant_toggle_validation' item.pk %}" class="d-inline-block salary-status-switch">
+                      {% csrf_token %}
+                      <input type="hidden" name="mois_salaire" value="{{ mois_filter }}">
+                      <div class="form-check form-switch mb-0 d-inline-flex justify-content-center">
+                        <input class="form-check-input" type="checkbox" name="validated" value="on" role="switch" onchange="this.form.submit()"
+                               {% if item.statut == 'VALIDE' %}checked{% endif %}>
+                      </div>
+                    </form>
+                  </td>
+                  <td>
+                    {% if item.statut == 'VALIDE' %}
+                      <span class="badge text-bg-primary">Valide</span>
+                    {% else %}
+                      <span class="badge text-bg-secondary">En attente</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end salary-actions">
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'enseignements:salaire_enseignant_update' item.pk %}?mois_salaire={{ item.mois_salaire }}" title="Modifier" aria-label="Modifier">
+                      <i class="bi bi-pencil-square"></i>
+                    </a>
+                    <a class="btn btn-sm btn-outline-danger" href="{% url 'enseignements:salaire_enseignant_delete' item.pk %}?mois_salaire={{ item.mois_salaire }}" title="Supprimer" aria-label="Supprimer">
+                      <i class="bi bi-trash"></i>
+                    </a>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="16" class="text-center text-muted py-4">Aucun salaire a payer pour la selection courante.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

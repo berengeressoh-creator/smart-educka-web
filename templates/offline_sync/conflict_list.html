@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Conflits de synchronisation{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Conflits de synchronisation</h1>
+    <p class="text-muted mb-0">Les paiements en conflit doivent être résolus manuellement.</p>
+  </div>
+  <a href="{% url 'offline_sync:sync_dashboard' %}" class="btn btn-outline-secondary">Retour</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Local</th>
+            <th>Serveur</th>
+            <th>Raison</th>
+            <th>Statut</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for conflict in conflicts %}
+            <tr>
+              <td>{{ conflict.entity_type }}</td>
+              <td>{{ conflict.local_id|default:"-" }}</td>
+              <td>{{ conflict.server_id|default:"-" }}</td>
+              <td>{{ conflict.reason }}</td>
+              <td><span class="badge text-bg-warning">{{ conflict.status }}</span></td>
+              <td>{{ conflict.created_at|date:"d/m/Y H:i" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Aucun conflit.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

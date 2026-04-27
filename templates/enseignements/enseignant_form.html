@@ -1,0 +1,521 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .teacher-page {
+    --teacher-ink: #20324a;
+    --teacher-muted: #6f8097;
+    --teacher-line: #d7e0ea;
+    --teacher-panel: #ffffff;
+    --teacher-soft: linear-gradient(180deg, #f7fbff 0%, #edf4fb 100%);
+    --teacher-accent: #0f766e;
+    --teacher-accent-2: #d97706;
+  }
+  .teacher-shell {
+    background: linear-gradient(135deg, #f4f7fb 0%, #edf2f8 46%, #f9fbfd 100%);
+    border: 1px solid #dde6ef;
+    border-radius: 24px;
+    padding: 1.25rem;
+  }
+  .teacher-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+  .teacher-kicker {
+    color: var(--teacher-accent);
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    font-size: .72rem;
+    font-weight: 700;
+    margin-bottom: .35rem;
+  }
+  .teacher-title {
+    color: var(--teacher-ink);
+    font-size: clamp(1.5rem, 2vw, 2.2rem);
+    line-height: 1.05;
+    font-weight: 800;
+    margin-bottom: .35rem;
+  }
+  .teacher-subtitle {
+    color: var(--teacher-muted);
+    max-width: 760px;
+    margin: 0;
+  }
+  .teacher-actions {
+    display: flex;
+    gap: .65rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .teacher-btn-ghost {
+    border-radius: 999px;
+    padding-inline: 1rem;
+  }
+  .teacher-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(300px, .95fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  .teacher-stack {
+    display: grid;
+    gap: 1rem;
+  }
+  .teacher-card {
+    background: var(--teacher-panel);
+    border: 1px solid var(--teacher-line);
+    border-radius: 20px;
+    box-shadow: 0 14px 34px rgba(17, 40, 71, .08);
+    overflow: hidden;
+  }
+  .teacher-card-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: start;
+    padding: 1rem 1.1rem .6rem;
+  }
+  .teacher-card-title {
+    margin: 0;
+    color: var(--teacher-ink);
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  .teacher-card-subtitle {
+    margin: .2rem 0 0;
+    color: var(--teacher-muted);
+    font-size: .88rem;
+  }
+  .teacher-card-body {
+    padding: 0 1.1rem 1.1rem;
+  }
+  .teacher-section-badge {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #b7ebd4;
+    border-radius: 999px;
+    padding: .28rem .65rem;
+    font-size: .76rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .teacher-form-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: .9rem 1rem;
+  }
+  .teacher-field {
+    grid-column: span 12;
+  }
+  .teacher-field.span-6 {
+    grid-column: span 6;
+  }
+  .teacher-field.span-4 {
+    grid-column: span 4;
+  }
+  .teacher-field label {
+    display: block;
+    margin-bottom: .42rem;
+    color: var(--teacher-ink);
+    font-weight: 700;
+    font-size: .88rem;
+  }
+  .teacher-field .form-control,
+  .teacher-field .form-select,
+  .teacher-field textarea,
+  .teacher-field input {
+    min-height: 46px;
+    border-radius: 14px;
+    border: 1px solid #cad7e3;
+    background: #fbfdff;
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.8);
+  }
+  .teacher-field textarea {
+    min-height: 96px;
+    resize: vertical;
+  }
+  .teacher-field .errorlist,
+  .teacher-field .text-danger,
+  .teacher-errors {
+    margin: .35rem 0 0;
+    color: #b42318;
+    font-size: .82rem;
+    list-style: none;
+    padding: 0;
+  }
+  .teacher-aside {
+    display: grid;
+    gap: 1rem;
+    position: sticky;
+    top: 88px;
+  }
+  .teacher-profile {
+    background: var(--teacher-soft);
+  }
+  .teacher-avatar {
+    width: 132px;
+    height: 132px;
+    border-radius: 28px;
+    background: linear-gradient(135deg, #dff7f2, #d8eafe);
+    border: 1px solid #c9d8e8;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    margin-bottom: .9rem;
+  }
+  .teacher-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .teacher-avatar i {
+    font-size: 2.6rem;
+    color: #5b728d;
+  }
+  .teacher-profile-name {
+    color: var(--teacher-ink);
+    font-size: 1.1rem;
+    font-weight: 800;
+    margin-bottom: .18rem;
+  }
+  .teacher-profile-meta {
+    color: var(--teacher-muted);
+    margin-bottom: 0;
+  }
+  .teacher-facts {
+    display: grid;
+    gap: .75rem;
+  }
+  .teacher-fact {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: .7rem;
+    align-items: center;
+    padding: .75rem;
+    border: 1px solid #dce5ef;
+    border-radius: 16px;
+    background: #fff;
+  }
+  .teacher-fact-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: #eef7ff;
+    color: #2360d7;
+    font-size: 1rem;
+  }
+  .teacher-fact-label {
+    color: var(--teacher-muted);
+    font-size: .78rem;
+    margin-bottom: .1rem;
+  }
+  .teacher-fact-value {
+    color: var(--teacher-ink);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .teacher-tip {
+    border-left: 4px solid var(--teacher-accent-2);
+    background: #fffaf0;
+    color: #8a5a12;
+    border-radius: 16px;
+    padding: .9rem 1rem;
+    font-size: .9rem;
+  }
+  .teacher-submit-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
+    margin-top: 1rem;
+    padding: 1rem 1.1rem 0;
+    border-top: 1px solid #e2eaf2;
+  }
+  .teacher-submit-copy {
+    color: var(--teacher-muted);
+    font-size: .88rem;
+    margin: 0;
+  }
+  .teacher-submit-actions {
+    display: flex;
+    gap: .65rem;
+    flex-wrap: wrap;
+  }
+  .teacher-submit-actions .btn {
+    border-radius: 999px;
+    padding-inline: 1.15rem;
+  }
+  @media (max-width: 1199.98px) {
+    .teacher-grid {
+      grid-template-columns: 1fr;
+    }
+    .teacher-aside {
+      position: static;
+    }
+  }
+  @media (max-width: 767.98px) {
+    .teacher-shell {
+      padding: .9rem;
+      border-radius: 18px;
+    }
+    .teacher-hero {
+      grid-template-columns: 1fr;
+    }
+    .teacher-actions {
+      justify-content: flex-start;
+    }
+    .teacher-field.span-6,
+    .teacher-field.span-4 {
+      grid-column: span 12;
+    }
+    .teacher-submit-bar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="teacher-page">
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+
+    <div class="teacher-shell">
+      <div class="teacher-hero">
+        <div>
+          <div class="teacher-kicker">Gestion du personnel enseignant</div>
+          <h1 class="teacher-title">{{ title }}</h1>
+          </div>
+        <div class="teacher-actions">
+          <a href="{% url list_url %}" class="btn btn-outline-secondary teacher-btn-ghost">
+            <i class="bi bi-arrow-left me-1"></i>Retour a la liste
+          </a>
+          <button type="submit" class="btn btn-primary teacher-btn-ghost">
+            <i class="bi bi-check2-circle me-1"></i>Enregistrer
+          </button>
+        </div>
+      </div>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger mb-3">
+          {% for error in form.non_field_errors %}
+            <div>{{ error }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="teacher-grid">
+        <div class="teacher-stack">
+          <section class="teacher-card">
+            <div class="teacher-card-header">
+              <div>
+                <h2 class="teacher-card-title">Identite</h2>
+                <p class="teacher-card-subtitle">Informations de base du professeur.</p>
+              </div>
+              <span class="teacher-section-badge">Profil</span>
+            </div>
+            <div class="teacher-card-body">
+              <div class="teacher-form-grid">
+                <div class="teacher-field span-4">{{ form.matricule_ens.label_tag }}{{ form.matricule_ens }}{{ form.matricule_ens.errors }}</div>
+                <div class="teacher-field span-4">{{ form.civilite_ens.label_tag }}{{ form.civilite_ens }}{{ form.civilite_ens.errors }}</div>
+                <div class="teacher-field span-4">{{ form.sexe_ens.label_tag }}{{ form.sexe_ens }}{{ form.sexe_ens.errors }}</div>
+                <div class="teacher-field span-6">{{ form.nom_ens.label_tag }}{{ form.nom_ens }}{{ form.nom_ens.errors }}</div>
+                <div class="teacher-field span-6">{{ form.prenom_ens.label_tag }}{{ form.prenom_ens }}{{ form.prenom_ens.errors }}</div>
+                <div class="teacher-field span-6">{{ form.date_naiss_ens.label_tag }}{{ form.date_naiss_ens }}{{ form.date_naiss_ens.errors }}</div>
+                <div class="teacher-field span-6">{{ form.lieu_naiss_ens.label_tag }}{{ form.lieu_naiss_ens }}{{ form.lieu_naiss_ens.errors }}</div>
+                <div class="teacher-field span-6">{{ form.situation_matri.label_tag }}{{ form.situation_matri }}{{ form.situation_matri.errors }}</div>
+                <div class="teacher-field span-6">{{ form.domicile_prof.label_tag }}{{ form.domicile_prof }}{{ form.domicile_prof.errors }}</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="teacher-card">
+            <div class="teacher-card-header">
+              <div>
+                <h2 class="teacher-card-title">Coordonnees</h2>
+                <p class="teacher-card-subtitle">Moyens de contact du professeur.</p>
+              </div>
+              <span class="teacher-section-badge">Contact</span>
+            </div>
+            <div class="teacher-card-body">
+              <div class="teacher-form-grid">
+                <div class="teacher-field span-6">{{ form.contact_ens.label_tag }}{{ form.contact_ens }}{{ form.contact_ens.errors }}</div>
+                <div class="teacher-field span-6">{{ form.contact_ens2.label_tag }}{{ form.contact_ens2 }}{{ form.contact_ens2.errors }}</div>
+                <div class="teacher-field span-12">{{ form.email.label_tag }}{{ form.email }}{{ form.email.errors }}</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="teacher-card">
+            <div class="teacher-card-header">
+              <div>
+                <h2 class="teacher-card-title">Informations professionnelles</h2>
+                <p class="teacher-card-subtitle">Matiere, charge horaire et remuneration.</p>
+              </div>
+              <span class="teacher-section-badge">Travail</span>
+            </div>
+            <div class="teacher-card-body">
+              <div class="teacher-form-grid">
+                <div class="teacher-field span-4">{{ form.matiere.label_tag }}{{ form.matiere }}{{ form.matiere.errors }}</div>
+                <div class="teacher-field span-4">{{ form.autre_matiere_1.label_tag }}{{ form.autre_matiere_1 }}{{ form.autre_matiere_1.errors }}</div>
+                <div class="teacher-field span-4">{{ form.autre_matiere_2.label_tag }}{{ form.autre_matiere_2 }}{{ form.autre_matiere_2.errors }}</div>
+                <div class="teacher-field span-4">{{ form.type_prof_en_texte.label_tag }}{{ form.type_prof_en_texte }}{{ form.type_prof_en_texte.errors }}</div>
+                <div class="teacher-field span-4">{{ form.volume_horaire.label_tag }}{{ form.volume_horaire }}{{ form.volume_horaire.errors }}</div>
+                <div class="teacher-field span-4">{{ form.salaire_fixe.label_tag }}{{ form.salaire_fixe }}{{ form.salaire_fixe.errors }}</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="teacher-card">
+            <div class="teacher-card-header">
+              <div>
+                <h2 class="teacher-card-title">Personne a contacter en cas d'urgence</h2>
+                <p class="teacher-card-subtitle">Reference a joindre rapidement si necessaire.</p>
+              </div>
+              <span class="teacher-section-badge">Urgence</span>
+            </div>
+            <div class="teacher-card-body">
+              <div class="teacher-form-grid">
+                <div class="teacher-field span-6">{{ form.nom_urgence.label_tag }}{{ form.nom_urgence }}{{ form.nom_urgence.errors }}</div>
+                <div class="teacher-field span-6">{{ form.prenom_urgence.label_tag }}{{ form.prenom_urgence }}{{ form.prenom_urgence.errors }}</div>
+                <div class="teacher-field span-4">{{ form.contact_urgence1.label_tag }}{{ form.contact_urgence1 }}{{ form.contact_urgence1.errors }}</div>
+                <div class="teacher-field span-4">{{ form.contact_urgence2.label_tag }}{{ form.contact_urgence2 }}{{ form.contact_urgence2.errors }}</div>
+                <div class="teacher-field span-4">{{ form.libelle_lien_parental.label_tag }}{{ form.libelle_lien_parental }}{{ form.libelle_lien_parental.errors }}</div>
+                <div class="teacher-field span-12">{{ form.domicile_urgence.label_tag }}{{ form.domicile_urgence }}{{ form.domicile_urgence.errors }}</div>
+              </div>
+            </div>
+          </section>
+
+          <div class="teacher-card">
+            <div class="teacher-submit-bar">
+              <p class="teacher-submit-copy">Verifie les informations essentielles avant validation : identite, matiere, volume horaire et contact d'urgence.</p>
+              <div class="teacher-submit-actions">
+                <a href="{% url list_url %}" class="btn btn-outline-secondary">Annuler</a>
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="teacher-aside">
+          <section class="teacher-card teacher-profile">
+            <div class="teacher-card-body pt-4">
+              <div class="teacher-avatar">
+                {% if form.instance.pk and form.instance.photo_ens %}
+                  <img src="{{ form.instance.photo_ens.url }}" alt="{{ form.instance }}">
+                {% else %}
+                  <i class="bi bi-person-badge"></i>
+                {% endif %}
+              </div>
+              <div class="teacher-profile-name">
+                {% if form.instance.pk %}
+                  {{ form.instance.nom_ens }} {{ form.instance.prenom_ens }}
+                {% else %}
+                  Nouveau professeur
+                {% endif %}
+              </div>
+              <p class="teacher-profile-meta mb-3">
+                {% if form.instance.pk %}
+                  Fiche en cours de modification
+                {% else %}
+                  Une fiche claire, complete et prete pour l'affectation.
+                {% endif %}
+              </p>
+              <div class="teacher-field mb-0">
+                {{ form.photo_ens.label_tag }}
+                {{ form.photo_ens }}
+                {{ form.photo_ens.errors }}
+              </div>
+            </div>
+          </section>
+
+          <section class="teacher-card">
+            <div class="teacher-card-header">
+              <div>
+                <h2 class="teacher-card-title">Acces professeur</h2>
+                <p class="teacher-card-subtitle">Identifiant unique et etat du mot de passe du portail enseignant.</p>
+              </div>
+              <span class="teacher-section-badge">Connexion</span>
+            </div>
+            <div class="teacher-card-body">
+              <div class="teacher-form-grid">
+                <div class="teacher-field span-12">
+                  {{ form.login_identifier.label_tag }}
+                  {{ form.login_identifier }}
+                  {% if form.login_identifier.help_text %}<div class="form-text">{{ form.login_identifier.help_text }}</div>{% endif %}
+                  {{ form.login_identifier.errors }}
+                </div>
+                <div class="teacher-field span-12">
+                  {{ form.password_status.label_tag }}
+                  {{ form.password_status }}
+                  {{ form.password_status.errors }}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="teacher-card">
+            <div class="teacher-card-header">
+              <div>
+                <h2 class="teacher-card-title">Resume rapide</h2>
+                <p class="teacher-card-subtitle">Repere les informations cle avant sauvegarde.</p>
+              </div>
+            </div>
+            <div class="teacher-card-body">
+              <div class="teacher-facts">
+                <div class="teacher-fact">
+                  <div class="teacher-fact-icon"><i class="bi bi-upc-scan"></i></div>
+                  <div>
+                    <div class="teacher-fact-label">Matricule</div>
+                    <div class="teacher-fact-value">{{ form.instance.matricule_ens|default:"A definir" }}</div>
+                  </div>
+                </div>
+                <div class="teacher-fact">
+                  <div class="teacher-fact-icon"><i class="bi bi-journal-bookmark"></i></div>
+                  <div>
+                    <div class="teacher-fact-label">Matiere</div>
+                    <div class="teacher-fact-value">{{ form.instance.matiere|default:"A renseigner" }}</div>
+                  </div>
+                </div>
+                <div class="teacher-fact">
+                  <div class="teacher-fact-icon"><i class="bi bi-person-vcard"></i></div>
+                  <div>
+                    <div class="teacher-fact-label">Identifiant portail</div>
+                    <div class="teacher-fact-value">{{ form.login_identifier.value|default:"Genere apres enregistrement" }}</div>
+                  </div>
+                </div>
+                <div class="teacher-fact">
+                  <div class="teacher-fact-icon"><i class="bi bi-clock-history"></i></div>
+                  <div>
+                    <div class="teacher-fact-label">Volume horaire</div>
+                    <div class="teacher-fact-value">{{ form.instance.volume_horaire|default:"A renseigner" }}</div>
+                  </div>
+                </div>
+                <div class="teacher-fact">
+                  <div class="teacher-fact-icon"><i class="bi bi-cash-stack"></i></div>
+                  <div>
+                    <div class="teacher-fact-label">Salaire fixe</div>
+                    <div class="teacher-fact-value">{{ form.instance.salaire_fixe|default:"A renseigner" }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="teacher-tip">
+            Complete d'abord l'identite et la matiere enseignee. Cela rend l'affectation aux classes et le pointage beaucoup plus fiables ensuite.
+          </section>
+        </aside>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

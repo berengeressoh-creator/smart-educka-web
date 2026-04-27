@@ -1,0 +1,41 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="Site SATECH integre dans Django" />
+  <title>SATECH</title>
+
+  <link rel="icon" href="{% url 'satech_public_asset' asset_name='favicon.ico' %}" />
+  <link rel="apple-touch-icon" href="{% url 'satech_public_asset' asset_name='logo192.png' %}" />
+  <link rel="manifest" href="{% url 'satech_public_asset' asset_name='manifest.json' %}" />
+  <link rel="stylesheet" href="{% static 'css/main.fec07699.css' %}" />
+
+  <style>
+    .smart-educka-link {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 2147483647;
+      background: #0d6efd;
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font: 600 14px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <a class="smart-educka-link" href="{% url 'dashboard' %}">Acceder a Smart Educka</a>
+  <noscript>Vous devez activer JavaScript pour utiliser ce site.</noscript>
+  <div id="root"></div>
+  <script defer src="{% static 'js/main.cdb4b22d.js' %}"></script>
+</body>
+</html>
+
+
+

@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="list-page">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h4 mb-1 list-title">
+        <span class="title-icon"><i class="bi bi-person-workspace"></i></span>
+        {{ title }}
+      </h1>
+      <div class="text-muted small">Formulaire du personnel administratif</div>
+    </div>
+    <a href="{% url 'enseignements:personnel_admin_list' %}" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Retour a la liste
+    </a>
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+      {% for error in form.non_field_errors %}
+        <div>{{ error }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <div class="row g-3">
+      <div class="col-xl-7">
+        <div class="card h-100">
+          <div class="card-body">
+            <h2 class="h6 mb-3">Informations principales</h2>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.matricule_personnel.id_for_label }}">{{ form.matricule_personnel.label }}</label>
+                {{ form.matricule_personnel }}
+                {% for error in form.matricule_personnel.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.civilite_en_texte.id_for_label }}">{{ form.civilite_en_texte.label }}</label>
+                {{ form.civilite_en_texte }}
+                {% for error in form.civilite_en_texte.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.nom_personnel.id_for_label }}">{{ form.nom_personnel.label }}</label>
+                {{ form.nom_personnel }}
+                {% for error in form.nom_personnel.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.prenoms_personnel.id_for_label }}">{{ form.prenoms_personnel.label }}</label>
+                {{ form.prenoms_personnel }}
+                {% for error in form.prenoms_personnel.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.date_naissan_personnel.id_for_label }}">{{ form.date_naissan_personnel.label }}</label>
+                {{ form.date_naissan_personnel }}
+                {% for error in form.date_naissan_personnel.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.lieu_naiss_personnel.id_for_label }}">{{ form.lieu_naiss_personnel.label }}</label>
+                {{ form.lieu_naiss_personnel }}
+                {% for error in form.lieu_naiss_personnel.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.sexe_en_texte.id_for_label }}">{{ form.sexe_en_texte.label }}</label>
+                {{ form.sexe_en_texte }}
+                {% for error in form.sexe_en_texte.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.fonction_admin.id_for_label }}">{{ form.fonction_admin.label }}</label>
+                {{ form.fonction_admin }}
+                {% for error in form.fonction_admin.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.telephone_personnel1.id_for_label }}">{{ form.telephone_personnel1.label }}</label>
+                {{ form.telephone_personnel1 }}
+                {% for error in form.telephone_personnel1.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.telephone_personnel2.id_for_label }}">{{ form.telephone_personnel2.label }}</label>
+                {{ form.telephone_personnel2 }}
+                {% for error in form.telephone_personnel2.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="{{ form.domicile_personnel.id_for_label }}">{{ form.domicile_personnel.label }}</label>
+                {{ form.domicile_personnel }}
+                {% for error in form.domicile_personnel.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.situation_matrimo_en_texte.id_for_label }}">{{ form.situation_matrimo_en_texte.label }}</label>
+                {{ form.situation_matrimo_en_texte }}
+                {% for error in form.situation_matrimo_en_texte.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.nom_epoux_personnel.id_for_label }}">{{ form.nom_epoux_personnel.label }}</label>
+                {{ form.nom_epoux_personnel }}
+                {% for error in form.nom_epoux_personnel.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+                {{ form.email }}
+                {% for error in form.email.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6 d-flex align-items-center">
+                <div class="form-check mt-4">
+                  {{ form.actif }}
+                  <label class="form-check-label" for="{{ form.actif.id_for_label }}">{{ form.actif.label }}</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-5">
+        <div class="card mb-3">
+          <div class="card-body">
+            <h2 class="h6 mb-3 text-uppercase">Personne a contacter en cas d'urgence</h2>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.nom_urgence_personne.id_for_label }}">Nom</label>
+                {{ form.nom_urgence_personne }}
+                {% for error in form.nom_urgence_personne.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.prenom_urgence_personne.id_for_label }}">Prenoms</label>
+                {{ form.prenom_urgence_personne }}
+                {% for error in form.prenom_urgence_personne.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.contact1_urgence_personne.id_for_label }}">Telephone</label>
+                {{ form.contact1_urgence_personne }}
+                {% for error in form.contact1_urgence_personne.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ form.contact2_urgence_personne.id_for_label }}">Telephone 2</label>
+                {{ form.contact2_urgence_personne }}
+                {% for error in form.contact2_urgence_personne.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="{{ form.domicile_urgence.id_for_label }}">Domicile</label>
+                {{ form.domicile_urgence }}
+                {% for error in form.domicile_urgence.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="{{ form.libelle_lien_parental.id_for_label }}">Lien de parente</label>
+                {{ form.libelle_lien_parental }}
+                {% for error in form.libelle_lien_parental.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="card-body">
+            <h2 class="h6 mb-3">Photo</h2>
+            {% if form.instance.pk and form.instance.photo_personnel %}
+              <div class="mb-2">
+                <img src="{{ form.instance.photo_personnel.url }}" alt="Photo personnel" class="rounded border" style="width:120px;height:120px;object-fit:cover;">
+              </div>
+            {% endif %}
+            <label class="form-label fw-semibold" for="{{ form.photo_personnel.id_for_label }}">{{ form.photo_personnel.label }}</label>
+            {{ form.photo_personnel }}
+            {% for error in form.photo_personnel.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <h2 class="h6 mb-3">Acces au logiciel (optionnel)</h2>
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ form.account_username.id_for_label }}">{{ form.account_username.label }}</label>
+              {{ form.account_username }}
+              {% for error in form.account_username.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-0">
+              <label class="form-label fw-semibold" for="{{ form.account_password.id_for_label }}">{{ form.account_password.label }}</label>
+              {{ form.account_password }}
+              {% if form.account_password.help_text %}
+                <div class="form-text">{{ form.account_password.help_text }}</div>
+              {% endif %}
+              {% for error in form.account_password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-3">
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-check2-circle me-1"></i>{% if editing %}Mettre a jour{% else %}Enregistrer{% endif %}
+      </button>
+      <a href="{% url 'enseignements:personnel_admin_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-x-circle me-1"></i>Annuler
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Impression groupee bulletins</title>
+  <style>
+    @page { size: A4 portrait; margin: 6mm; }
+    body { margin: 0; font-family: "Times New Roman", serif; font-size: 12px; color: #111; background: #f6f7fb; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #333; padding: 3px 5px; vertical-align: top; }
+    .no-border, .no-border td, .no-border th { border: none; }
+    .center { text-align: center; }
+    .right { text-align: right; }
+    .bold { font-weight: 700; }
+    .tiny { font-size: 10px; }
+    .small { font-size: 11px; }
+    .title { font-size: 16px; font-weight: 700; letter-spacing: .3px; }
+    .student-name { font-size: 20px; font-weight: 700; letter-spacing: .2px; text-transform: uppercase; }
+    .mt-1 { margin-top: 4px; }
+    .mt-2 { margin-top: 8px; }
+    .sub-line { padding-left: 16px; font-style: italic; color: #333; }
+    .photo { width: 102px; height: 122px; border: 1px solid #333; object-fit: cover; }
+    .print-tools { margin-bottom: 8px; }
+    .w-16 { width: 16%; }
+    .w-20 { width: 20%; }
+    .w-24 { width: 24%; }
+    .w-30 { width: 35%; }
+    .w-32 { width: 32%; }
+    .w-33 { width: 33%; }
+    .w-34 { width: 34%; }
+    .w-35 { width: 35%; }
+    .w-36 { width: 36%; }
+    .w-40 { width: 35%; }
+    .w-41 { width: 30%; }
+    .w-44 { width: 44%; }
+    .w-50 { width: 50%; }
+    .w-60 { width: 60%; }
+    .w-80 { width: 80%; }
+    .h-55 { height: 55px; }
+    .h-80 { height: 80px; }
+    .h-95 { height: 95px; }
+    .uline { text-decoration: underline; }
+    .rank-general { font-size: 19px; font-weight: 700; }
+    .rank-line { font-size: 18px; font-weight: 700; }
+    .info-label { font-size: 10px; font-weight: 400; }
+    .info-value { font-size: 12px; font-weight: 700; }
+    .matricule-value { font-size: 14px; font-weight: 700; }
+    .bilan-row td {
+      font-weight: 700;
+      font-style: italic;
+      font-size: 13px;
+      border-left: none !important;
+      border-right: none !important;
+    }
+    .bilan-row td:first-child { border-left: 1px solid #333 !important; }
+    .bilan-row td:last-child { border-right: 1px solid #333 !important; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+      padding: 10px 14px;
+      z-index: 10;
+      font-family: Arial, sans-serif;
+    }
+    .top-title { font-weight: 700; margin-right: 10px; }
+    .hint { color: #666; font-size: 13px; }
+    .pages { padding: 12px; }
+    .page-wrap { background: #fff; border: 1px solid #ddd; margin-bottom: 14px; }
+    @media print {
+      .topbar { display: none; }
+      .pages { padding: 0; }
+      .page-wrap { border: 0; margin: 0; page-break-after: always; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="top-title">Bulletins - {{ classe.libelle }} - {{ periode.libelle }} - {{ annee.libelle }}</span>
+    <button type="button" onclick="window.print()">Imprimer tous</button>
+    <span class="hint">({{ bulletins|length }} bulletin(s))</span>
+  </div>
+
+  <div class="pages">
+    {% for page in pages_html %}
+    <div class="page-wrap">
+      {{ page|safe }}
+    </div>
+    {% endfor %}
+  </div>
+</body>
+</html>

@@ -1,0 +1,489 @@
+{% extends "base.html" %}
+{% load paiement_extras %}
+{% block title %}Etats financiers imprimables{% endblock %}
+
+{% block content %}
+<div class="finance-print no-print">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ report_title }}</h1>
+      <div class="text-muted small">Annee scolaire: {{ annee_label }}</div>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'paiements:paiement_list' %}">Retour</a>
+      <button class="btn btn-dark btn-sm" onclick="window.print()">
+        <i class="bi bi-printer me-1"></i>Imprimer
+      </button>
+    </div>
+  </div>
+
+  <ul class="nav nav-pills finance-tabs mb-3">
+    <li class="nav-item">
+      <a class="nav-link {% if view_type == 'points' %}active{% endif %}" href="?{% url_replace view='points' %}">
+        <i class="bi bi-list-ul me-1"></i>Points
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if view_type == 'recap' %}active{% endif %}" href="?{% url_replace view='recap' %}">
+        <i class="bi bi-grid-3x3-gap me-1"></i>Recaps
+      </a>
+    </li>
+  </ul>
+
+  <div class="filter-band mb-3">
+    <form method="get" class="row g-2 align-items-end">
+      <input type="hidden" name="view" value="{{ view_type }}">
+      <div class="col-lg-3 col-md-6">
+        <label class="form-label">Type d'etat</label>
+        <select class="form-select" name="type">
+          <option value="inscriptions" {% if report_type == "inscriptions" %}selected{% endif %}>Inscriptions</option>
+          <option value="inscriptions_soldees" {% if report_type == "inscriptions_soldees" %}selected{% endif %}>Inscriptions soldees</option>
+          <option value="inscriptions_non_soldees" {% if report_type == "inscriptions_non_soldees" %}selected{% endif %}>Inscriptions non soldees</option>
+          <option value="versements" {% if report_type == "versements" %}selected{% endif %}>Versements</option>
+          <option value="versements_soldees" {% if report_type == "versements_soldees" %}selected{% endif %}>Versements soldes</option>
+          <option value="versements_non_soldees" {% if report_type == "versements_non_soldees" %}selected{% endif %}>Versements non soldes</option>
+          <option value="frais_scolaires" {% if report_type == "frais_scolaires" %}selected{% endif %}>Tous les frais scolaires</option>
+          <option value="frais_scolaires_soldes" {% if report_type == "frais_scolaires_soldes" %}selected{% endif %}>Scolarites soldees</option>
+          <option value="frais_scolaires_non_soldes" {% if report_type == "frais_scolaires_non_soldes" %}selected{% endif %}>Scolarites non soldees</option>
+        </select>
+      </div>
+      <div class="col-lg-2 col-md-6">
+        <label class="form-label">{% if view_type == "recap" %}Recap par{% else %}Regrouper par{% endif %}</label>
+        {% if view_type == "recap" %}
+          <select class="form-select" name="recap_regroupement">
+            <option value="niveau" {% if recap_regroupement == "niveau" %}selected{% endif %}>Niveau</option>
+            <option value="classe" {% if recap_regroupement == "classe" %}selected{% endif %}>Classe</option>
+          </select>
+        {% else %}
+          <select class="form-select" name="regroupement">
+            <option value="classe" {% if regroupement == "classe" %}selected{% endif %}>Classe</option>
+            <option value="niveau" {% if regroupement == "niveau" %}selected{% endif %}>Niveau</option>
+            <option value="annee" {% if regroupement == "annee" %}selected{% endif %}>Annee</option>
+            <option value="global" {% if regroupement == "global" %}selected{% endif %}>Toute l'annee</option>
+          </select>
+        {% endif %}
+      </div>
+      <div class="col-lg-2 col-md-4">
+        <label class="form-label">Annee</label>
+        <select class="form-select" name="annee">
+          <option value="all" {% if annee_id == "all" %}selected{% endif %}>Toutes</option>
+          {% for a in annees %}
+            <option value="{{ a.id }}" {% if annee_id == a.id|stringformat:"s" %}selected{% endif %}>{{ a.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-lg-2 col-md-4">
+        <label class="form-label">Niveau</label>
+        <select class="form-select" name="niveau">
+          <option value="">Tous</option>
+          {% for n in niveaux %}
+            <option value="{{ n.id }}" {% if niveau_id == n.id|stringformat:"s" %}selected{% endif %}>{{ n.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-lg-2 col-md-4">
+        <label class="form-label">Classe</label>
+        <select class="form-select" name="classe">
+          <option value="">Toutes</option>
+          {% for c in classes %}
+            <option value="{{ c.id }}" {% if classe_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-lg-1 d-grid">
+        <button class="btn btn-primary" type="submit">Afficher</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<section class="print-header-sheet">
+  <div class="row align-items-start g-3">
+    <div class="col-2 text-start">
+      {% if ecole.logo %}
+        <img src="{{ ecole.logo.url }}" alt="Logo ecole" class="recu-logo">
+      {% else %}
+        <div class="recu-logo-placeholder"></div>
+      {% endif %}
+    </div>
+    <div class="col-6 text-center">
+      <div class="fw-bold text-uppercase entete-main">{{ ecole.entete_ligne3|default:"Ministere de l'Education Nationale et de l'Alphabetisation" }}</div>
+      <div class="fw-bold entete-sub">DREN : {{ ecole.dren|default:"-" }}</div>
+      <div class="fw-bold text-uppercase entete-school">{{ ecole.nom_ecole }}</div>
+    </div>
+    <div class="col-4 text-end">
+      <div class="fw-bold entete-main">{{ ecole.entete_ligne1|default:"Republique de Cote d'Ivoire" }}</div>
+      <div class="fw-bold entete-sub">{{ ecole.entete_ligne2|default:"Union - Discipline - Travail" }}</div>
+      <div class="entete-sub">Code: {{ ecole.code_ecole|default:"-" }}</div>
+    </div>
+  </div>
+  <div class="entete-bande mt-3">
+    <span>{{ ecole.sigle_ecole|default:"-" }}</span>
+    <span>{{ ecole.contacts_telephoniques|default:"-" }}</span>
+    <span>Annee Scolaire : {{ annee_label }}</span>
+  </div>
+  <div class="text-end imprime-par">
+    Imprime par :
+    {% with full_name=request.user.get_full_name %}
+      {% if full_name %}{{ full_name }}{% else %}{{ request.user.username }}{% endif %}
+    {% endwith %}
+    , le {% now "d/m/Y" %}
+  </div>
+  <h2 class="print-title">{{ report_title }}</h2>
+  <div class="print-subtitle">
+    {% if selected_niveau %}Niveau: {{ selected_niveau.libelle }}{% else %}Tous niveaux{% endif %}
+    -
+    {% if selected_classe %}Classe: {{ selected_classe.libelle }}{% else %}Toutes classes{% endif %}
+  </div>
+</section>
+
+{% if view_type == "recap" %}
+  {% if recap_data %}
+    <div class="table-responsive printable-table-wrap">
+      <table class="table table-sm finance-table">
+        <thead>
+          <tr>
+            <th>{% if recap_regroupement == "classe" %}Classe{% else %}Niveau{% endif %}</th>
+            <th class="text-end">Effectif</th>
+            {% if metric == "inscription" %}
+              <th class="text-end">Inscription attendu</th>
+              <th class="text-end">Inscription verse</th>
+              <th class="text-end">Reste inscription</th>
+            {% elif metric == "versement" %}
+              <th class="text-end">Versement attendu</th>
+              <th class="text-end">Versement verse</th>
+              <th class="text-end">Reste versement</th>
+            {% else %}
+              <th class="text-end">Inscription attendu</th>
+              <th class="text-end">Inscription verse</th>
+              <th class="text-end">Reste inscription</th>
+              <th class="text-end">Scolarite attendu</th>
+              <th class="text-end">Scolarite versee</th>
+              <th class="text-end">Reste scolarite</th>
+              <th class="text-end">Total attendu</th>
+              <th class="text-end">Total recu</th>
+              <th class="text-end">Total reste</th>
+            {% endif %}
+            <th class="text-end">Taux</th>
+            <th>Annee scolaire</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in recap_data %}
+            <tr>
+              <td>{{ row.libelle }}</td>
+              <td class="text-end">{{ row.effectif }}</td>
+              {% if metric == "inscription" %}
+                <td class="text-end">{{ row.inscription_du|cfa }}</td>
+                <td class="text-end">{{ row.inscription_paye|cfa }}</td>
+                <td class="text-end">{{ row.inscription_reste|cfa }}</td>
+              {% elif metric == "versement" %}
+                <td class="text-end">{{ row.versement_du|cfa }}</td>
+                <td class="text-end">{{ row.versement_paye|cfa }}</td>
+                <td class="text-end">{{ row.versement_reste|cfa }}</td>
+              {% else %}
+                <td class="text-end">{{ row.inscription_du|cfa }}</td>
+                <td class="text-end">{{ row.inscription_paye|cfa }}</td>
+                <td class="text-end">{{ row.inscription_reste|cfa }}</td>
+                <td class="text-end">{{ row.versement_du|cfa }}</td>
+                <td class="text-end">{{ row.versement_paye|cfa }}</td>
+                <td class="text-end">{{ row.versement_reste|cfa }}</td>
+                <td class="text-end">{{ row.total_du|cfa }}</td>
+                <td class="text-end">{{ row.total_paye|cfa }}</td>
+                <td class="text-end">{{ row.total_reste|cfa }}</td>
+              {% endif %}
+              <td class="text-end fw-semibold">{{ row.taux_recouvrement|pct }}</td>
+              <td>{{ annee_label }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th>Somme</th>
+            <th class="text-end">{{ effectif_global }}</th>
+            {% if metric == "inscription" %}
+              <th class="text-end">{{ global_totals.inscription_du|cfa }}</th>
+              <th class="text-end">{{ global_totals.inscription_paye|cfa }}</th>
+              <th class="text-end">{{ global_totals.inscription_reste|cfa }}</th>
+            {% elif metric == "versement" %}
+              <th class="text-end">{{ global_totals.versement_du|cfa }}</th>
+              <th class="text-end">{{ global_totals.versement_paye|cfa }}</th>
+              <th class="text-end">{{ global_totals.versement_reste|cfa }}</th>
+            {% else %}
+              <th class="text-end">{{ global_totals.inscription_du|cfa }}</th>
+              <th class="text-end">{{ global_totals.inscription_paye|cfa }}</th>
+              <th class="text-end">{{ global_totals.inscription_reste|cfa }}</th>
+              <th class="text-end">{{ global_totals.versement_du|cfa }}</th>
+              <th class="text-end">{{ global_totals.versement_paye|cfa }}</th>
+              <th class="text-end">{{ global_totals.versement_reste|cfa }}</th>
+              <th class="text-end">{{ total_du_global|cfa }}</th>
+              <th class="text-end">{{ total_paye_global|cfa }}</th>
+              <th class="text-end">{{ total_reste_global|cfa }}</th>
+            {% endif %}
+            <th></th>
+            <th></th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-warning">Aucune donnee a afficher pour ce filtre.</div>
+  {% endif %}
+{% else %}
+  {% for group in grouped_data %}
+    <section class="point-group">
+      <div class="group-title">
+        <span>{{ group.groupe }}</span>
+        <span>{{ group.rows|length }} eleve(s)</span>
+      </div>
+      <div class="table-responsive printable-table-wrap">
+        <table class="table table-sm finance-table">
+          <thead>
+            <tr>
+              <th>N°</th>
+              <th>Nom et Prenoms</th>
+              <th>Classe</th>
+              <th>Frais scolaire</th>
+              <th class="text-end">Montant attendu</th>
+              <th class="text-end">Montant verse</th>
+              <th class="text-end">Reste a payer</th>
+              <th>Etat</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in group.rows %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ row.nom }}</td>
+                <td>{{ row.classe }}</td>
+                <td>{{ row.frais_label }}</td>
+                {% if metric == "inscription" %}
+                  <td class="text-end">{{ row.inscription_du|cfa }}</td>
+                  <td class="text-end">{{ row.inscription_paye|cfa }}</td>
+                  <td class="text-end">{{ row.inscription_reste|cfa }}</td>
+                  <td>{{ row.inscription_etat }}</td>
+                {% elif metric == "versement" %}
+                  <td class="text-end">{{ row.versement_du|cfa }}</td>
+                  <td class="text-end">{{ row.versement_paye|cfa }}</td>
+                  <td class="text-end">{{ row.versement_reste|cfa }}</td>
+                  <td>{{ row.versement_etat }}</td>
+                {% else %}
+                  <td class="text-end">{{ row.scolarite_du|cfa }}</td>
+                  <td class="text-end">{{ row.total_paye|cfa }}</td>
+                  <td class="text-end">{{ row.reste_a_payer|cfa }}</td>
+                  <td>{{ row.scolarite_etat }}</td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="4">Somme</th>
+              <th class="text-end">{{ group.total_du|cfa }}</th>
+              <th class="text-end">{{ group.total_paye|cfa }}</th>
+              <th class="text-end">{{ group.total_reste|cfa }}</th>
+              <th>{{ group.taux_recouvrement|pct }}</th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  {% empty %}
+    <div class="alert alert-warning">Aucune donnee a afficher pour ce filtre.</div>
+  {% endfor %}
+{% endif %}
+
+{% if recap_data or grouped_data %}
+  <section class="bilan-grid">
+    <div class="bilan-card">
+      <div class="bilan-label">
+        {% if metric == "inscription" %}Total inscription attendu{% elif metric == "versement" %}Total versement attendu{% elif view_type == "recap" %}Total inscription plus scolarite attendu{% else %}Montant total attendu{% endif %}
+      </div>
+      <div class="bilan-value due">{{ total_du_global|cfa }}</div>
+    </div>
+    <div class="bilan-card">
+      <div class="bilan-label">
+        {% if metric == "inscription" %}Total inscription recu{% elif metric == "versement" %}Total versement recu{% elif view_type == "recap" %}Total inscription plus scolarite recu{% else %}Montant total verse{% endif %}
+      </div>
+      <div class="bilan-value paid">{{ total_paye_global|cfa }}</div>
+    </div>
+    <div class="bilan-card">
+      <div class="bilan-label">Reste a payer</div>
+      <div class="bilan-value rest">{{ total_reste_global|cfa }}</div>
+    </div>
+    <div class="bilan-card">
+      <div class="bilan-label">Taux de recouvrement</div>
+      <div class="bilan-value rate">{{ taux_recouvrement_global|pct }}</div>
+    </div>
+  </section>
+{% endif %}
+
+<style>
+  .filter-band {
+    background: #863782;
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .filter-band .form-label {
+    color: #fff;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .finance-tabs .nav-link {
+    color: #3f3344;
+    font-weight: 700;
+  }
+  .finance-tabs .nav-link.active {
+    background: #863782;
+  }
+  .print-header-sheet {
+    background: #fff;
+    border: 1px solid #d9d9e3;
+    border-radius: 8px;
+    padding: 22px;
+    margin-bottom: 14px;
+  }
+  .recu-logo {
+    max-height: 82px;
+    max-width: 120px;
+    object-fit: contain;
+  }
+  .recu-logo-placeholder {
+    width: 110px;
+    height: 82px;
+    border: 1px dashed #c7c7d3;
+  }
+  .entete-main,
+  .entete-school {
+    color: #0f4ec9;
+    font-size: 10pt;
+  }
+  .entete-sub,
+  .imprime-par,
+  .print-subtitle {
+    color: #334155;
+    font-size: 10pt;
+  }
+  .entete-bande {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    background: #863782;
+    color: #fff;
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-weight: 800;
+  }
+  .print-title {
+    border-top: 2px solid #d8d8e2;
+    color: #111827;
+    font-size: 15pt;
+    font-weight: 900;
+    margin: 14px 0 4px;
+    padding-top: 12px;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .print-subtitle {
+    text-align: center;
+  }
+  .point-group {
+    margin-bottom: 14px;
+  }
+  .group-title {
+    align-items: center;
+    background: #f1e6f3;
+    color: #522052;
+    display: flex;
+    font-weight: 900;
+    justify-content: space-between;
+    padding: 8px 10px;
+  }
+  .finance-table {
+    border: 1px solid #e5e7eb;
+    color: #4b5563;
+    font-size: 10.5pt;
+  }
+  .finance-table thead th {
+    background: #863782;
+    color: #fff;
+    font-weight: 900;
+    vertical-align: middle;
+  }
+  .finance-table tfoot th {
+    background: #f4f4f6;
+    color: #4b5563;
+    font-weight: 800;
+  }
+  .bilan-grid {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 18px auto 0;
+    max-width: 1120px;
+  }
+  .bilan-card {
+    border: 1px solid #c7c7d3;
+    background: #fff;
+    text-align: center;
+  }
+  .bilan-label {
+    background: #f184f1;
+    color: #050505;
+    font-weight: 900;
+    min-height: 58px;
+    padding: 8px;
+    text-transform: uppercase;
+  }
+  .bilan-value {
+    font-size: 16pt;
+    font-weight: 900;
+    padding: 14px 8px;
+  }
+  .bilan-value.due {
+    color: #8c078d;
+  }
+  .bilan-value.paid {
+    color: #078a1d;
+  }
+  .bilan-value.rest {
+    color: #d80000;
+  }
+  .bilan-value.rate {
+    color: #0200c6;
+  }
+  @media (max-width: 992px) {
+    .bilan-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media print {
+    .app-topbar,
+    .app-sidebar,
+    footer,
+    .no-print {
+      display: none !important;
+    }
+    .app-shell {
+      grid-template-columns: 1fr !important;
+    }
+    .app-main .container-fluid {
+      padding: 0 !important;
+    }
+    .print-header-sheet {
+      border: none;
+      padding: 0 0 10px;
+    }
+    .finance-table {
+      font-size: 8.5pt;
+    }
+    .finance-table th,
+    .finance-table td {
+      padding: 3px 5px;
+    }
+    .bilan-grid {
+      page-break-inside: avoid;
+    }
+  }
+</style>
+{% endblock %}

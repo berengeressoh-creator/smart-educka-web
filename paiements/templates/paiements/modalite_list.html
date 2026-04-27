@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Modalites de paiement{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 mb-1">Modalites de paiement</h1>
+    <div class="text-muted small">Scolarite selectionnee: {{ scolarite.libelle }} ({{ scolarite.montant_total }})</div>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'paiements:scolarite_list' %}">Retour scolarites</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header fw-semibold">Liste des frais scolaires</div>
+      <div class="table-responsive" style="max-height: 70vh;">
+        <table class="table table-sm table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Libelle</th>
+              <th class="text-end">Montant</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in scolarites %}
+              <tr {% if s.id == scolarite.id %}class="table-primary"{% endif %}>
+                <td><a class="text-decoration-none" href="{% url 'paiements:modalite_manage' %}?scolarite={{ s.id }}">{{ s.libelle }}</a></td>
+                <td class="text-end">{{ s.montant_total }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="2" class="text-center text-muted py-3">Aucune scolarite</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3">
+    <div class="card">
+      <div class="card-header fw-semibold">Saisie modalite</div>
+      <div class="card-body">
+        {% if not can_add and not edit_modalite %}
+          <div class="alert alert-warning py-2 mb-3">Montant total deja atteint. Impossible d'ajouter une modalite.</div>
+        {% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="scolarite_id" value="{{ scolarite.id }}">
+          {% if edit_modalite %}
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" name="modalite_id" value="{{ edit_modalite.id }}">
+          {% else %}
+            <input type="hidden" name="action" value="create">
+          {% endif %}
+
+          <div class="mb-3">
+            <div class="fw-semibold mb-2">Libelle Versement</div>
+            {% for r in rubriques %}
+              <div class="form-check mb-1">
+                <input class="form-check-input" type="radio" name="rubrique" id="rub_{{ forloop.counter }}" value="{{ r }}" {% if r == selected_rubrique %}checked{% endif %} {% if not can_add and not edit_modalite %}disabled{% endif %}>
+                <label class="form-check-label" for="rub_{{ forloop.counter }}">{{ r }}</label>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="id_montant">Montant</label>
+            <input type="number" step="1" min="0" class="form-control" id="id_montant" name="montant" value="{% if edit_modalite %}{{ edit_modalite.montant }}{% endif %}" {% if not can_add and not edit_modalite %}disabled{% endif %}>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="id_date_echeance">Delai de paiement</label>
+            <input type="date" class="form-control" id="id_date_echeance" name="date_echeance" value="{% if edit_modalite and edit_modalite.date_echeance %}{{ edit_modalite.date_echeance|date:'Y-m-d' }}{% endif %}" {% if not can_add and not edit_modalite %}disabled{% endif %}>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button class="btn btn-success" type="submit" {% if not can_add and not edit_modalite %}disabled{% endif %}>Valider</button>
+            {% if edit_modalite %}
+              <a class="btn btn-outline-secondary" href="{% url 'paiements:modalite_manage' %}?scolarite={{ scolarite.id }}">Annuler</a>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header fw-semibold">Les modalites de paiement</div>
+      <div class="table-responsive" style="max-height: 70vh;">
+        <table class="table table-sm table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Libelle</th>
+              <th class="text-end">Montant</th>
+              <th>Delai</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in modalites %}
+              <tr {% if edit_modalite and m.id == edit_modalite.id %}class="table-warning"{% endif %}>
+                <td>{{ m.libelle }}</td>
+                <td class="text-end">{{ m.montant }}</td>
+                <td>{{ m.date_echeance|default:'-' }}</td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-primary" href="{% url 'paiements:modalite_manage' %}?scolarite={{ scolarite.id }}&edit={{ m.id }}">Modifier</a>
+                  <form method="post" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="scolarite_id" value="{{ scolarite.id }}">
+                    <input type="hidden" name="modalite_id" value="{{ m.id }}">
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-3">Aucune modalite</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th>Total</th>
+              <th class="text-end">{{ total_modalites }}</th>
+              <th colspan="2" class="text-end">Reste: {{ reste }}</th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

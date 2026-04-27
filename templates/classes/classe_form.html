@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "edit" %}Modifier une classe{% else %}Ajouter une classe{% endif %}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">{% if mode == "edit" %}Modifier{% else %}Ajouter{% endif %} une classe</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'classes:classe_list' %}">Retour à la liste</a>
+</div>
+
+{% if form.non_field_errors %}
+  <div class="alert alert-danger">
+    {% for error in form.non_field_errors %}
+      <div>{{ error }}</div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.niveau.id_for_label }}">Niveau</label>
+              {{ form.niveau }}
+              {% for error in form.niveau.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.capacite_max.id_for_label }}">Capacité</label>
+              {{ form.capacite_max }}
+              {% for error in form.capacite_max.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.groupe.id_for_label }}">Groupe</label>
+              {{ form.groupe }}
+              {% for error in form.groupe.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.cycle.id_for_label }}">Cycle</label>
+              {{ form.cycle }}
+              {% for error in form.cycle.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.salle.id_for_label }}">Salle</label>
+              {{ form.salle }}
+              {% for error in form.salle.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.prof_principal.id_for_label }}">Professeur principal</label>
+              {{ form.prof_principal }}
+              {% if form.prof_principal.help_text %}<div class="form-text">{{ form.prof_principal.help_text }}</div>{% endif %}
+              {% for error in form.prof_principal.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.annee_scolaire.id_for_label }}">Année scolaire</label>
+              {{ form.annee_scolaire }}
+              {% for error in form.annee_scolaire.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-semibold" for="{{ form.libelle.id_for_label }}">Libellé</label>
+              {{ form.libelle }}
+              <div class="form-text">Généré automatiquement depuis niveau + groupe.</div>
+              {% for error in form.libelle.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+
+            <div class="col-12">
+              <div class="form-check">
+                {{ form.is_active }}
+                <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Classe active</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-primary" type="submit">Enregistrer</button>
+            <a class="btn btn-outline-secondary" href="{% url 'classes:classe_list' %}">Annuler</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Classes créées</h2>
+        <div class="table-responsive">
+          <table class="table table-sm table-striped mb-0">
+            <thead>
+              <tr>
+                <th>Classe</th>
+                <th>Niveau</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in classes %}
+                <tr {% if classe_courante_id and c.id == classe_courante_id %}class="table-primary"{% endif %}>
+                  <td>{{ c.libelle }}</td>
+                  <td>{{ c.niveau.libelle }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="2" class="text-muted text-center">Aucune classe</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const niveau = document.getElementById("id_niveau");
+    const groupe = document.getElementById("id_groupe");
+    const libelle = document.getElementById("id_libelle");
+    function t(selectEl) {
+      if (!selectEl) return "";
+      const opt = selectEl.options[selectEl.selectedIndex];
+      if (!opt) return "";
+      const txt = (opt.textContent || "").trim();
+      return txt === "---------" ? "" : txt;
+    }
+    function update() {
+      if (!libelle) return;
+      const n = t(niveau);
+      const g = t(groupe);
+      libelle.value = (n + (g ? " " + g : "")).trim();
+    }
+    if (niveau) niveau.addEventListener("change", update);
+    if (groupe) groupe.addEventListener("change", update);
+    update();
+  })();
+</script>
+
+{% endblock %}

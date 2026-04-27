@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Visualisation des emplois du temps{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Visualisation des emplois du temps</h1>
+  <a class="btn btn-outline-primary" href="{% url 'enseignements:timetable_manual_edit' %}">Correction manuelle</a>
+</div>
+
+<div class="card shadow-sm border-0 mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Annee scolaire</label>
+        <select class="form-select" name="annee_id">
+          {% for annee in annees %}
+            <option value="{{ annee.id }}" {% if selected_annee and selected_annee.id == annee.id %}selected{% endif %}>{{ annee.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Classe</label>
+        <select class="form-select" name="classe_id">
+          <option value="">---</option>
+          {% for classe in classes %}
+            <option value="{{ classe.id }}" {% if selected_classe and selected_classe.id == classe.id %}selected{% endif %}>{{ classe.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Professeur</label>
+        <select class="form-select" name="professeur_id">
+          <option value="">---</option>
+          {% for professeur in enseignants %}
+            <option value="{{ professeur.id }}" {% if selected_professeur and selected_professeur.id == professeur.id %}selected{% endif %}>{{ professeur }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <button class="btn btn-outline-primary w-100" type="submit">OK</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body">
+    {% if mode == "professeur" and selected_professeur %}
+      <h2 class="h6 mb-3">Emploi du temps du professeur {{ selected_professeur }}</h2>
+    {% elif selected_classe %}
+      <h2 class="h6 mb-3">Emploi du temps de la classe {{ selected_classe.libelle }}</h2>
+    {% endif %}
+
+    {% if edt_rows %}
+      <div class="table-responsive">
+        <table class="table table-bordered align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Plage horaire</th>
+              {% for jour in jours %}
+                <th>{{ jour.jour }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in edt_rows %}
+              <tr>
+                <th>{{ row.plage.plage_horaire }}</th>
+                {% for cours in row.cells %}
+                  <td>
+                    {% if cours %}
+                      <div class="fw-semibold">{{ cours.matiere.libelle_matiere|default:"-" }}</div>
+                      {% if mode == "professeur" %}
+                        <div class="small text-muted">{{ cours.classe_de_cour.libelle }}</div>
+                      {% else %}
+                        <div class="small text-muted">{{ cours.enseignant|default:"-" }}</div>
+                      {% endif %}
+                    {% else %}
+                      <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="text-center text-muted py-5">Aucun emploi du temps disponible pour cette selection.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+

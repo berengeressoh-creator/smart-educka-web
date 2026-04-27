@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Frais scolaires{% endblock %}
+{% block content %}
+
+<section class="fees-page">
+  <div class="fees-hero mb-3">
+    <div>
+      <div class="fees-kicker">Gestion financiere</div>
+      <h1>Frais scolaires des eleves</h1>
+      <p>Attributions actives pour l'annee scolaire {{ annee.libelle|default:"-" }}.</p>
+    </div>
+    <a class="btn btn-light btn-lg fees-primary-action" href="{% url 'paiements:frais_create' %}">
+      <i class="bi bi-plus-circle me-2"></i>Attribuer des frais
+    </a>
+  </div>
+
+  <div class="fees-toolbar mb-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-lg-9 col-md-8">
+        <label class="form-label fw-semibold" for="feesSearch">Rechercher un eleve</label>
+        <div class="input-group input-group-lg">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input id="feesSearch" class="form-control" type="search" name="q" value="{{ q }}" placeholder="Nom, prenoms, matricule, classe ou scolarite">
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-4 d-grid">
+        <button class="btn btn-primary btn-lg" type="submit">Rechercher</button>
+      </div>
+      {% if q %}
+        <div class="col-12">
+          <a class="small text-decoration-none" href="{% url 'paiements:frais_list' %}">
+            <i class="bi bi-x-circle me-1"></i>Effacer la recherche
+          </a>
+        </div>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="fees-table-card">
+    <div class="fees-table-head">
+      <div>
+        <div class="fw-bold">Attributions</div>
+        <div class="text-muted small">
+          {% if q %}Resultats pour "{{ q }}"{% else %}Toutes les attributions de l'annee active{% endif %}
+        </div>
+      </div>
+      <span class="badge text-bg-light">{{ frais_list|length }} ligne{{ frais_list|length|pluralize }}</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle fees-table">
+        <thead>
+          <tr>
+            <th>Eleve</th>
+            <th>Classe</th>
+            <th>Scolarite</th>
+            <th>Niveau</th>
+            <th>Statut</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in frais_list %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ f.eleve.nom }} {{ f.eleve.prenoms }}</div>
+                <div class="text-muted small">{{ f.eleve.matricule|default:"Matricule non renseigne" }}</div>
+              </td>
+              <td>{{ f.eleve.classe.libelle|default:"-" }}</td>
+              <td>
+                <div class="fw-semibold">{{ f.scolarite.libelle }}</div>
+                <div class="text-muted small">{{ f.scolarite.montant_total|floatformat:0 }} F CFA</div>
+              </td>
+              <td>{{ f.scolarite.niveau.libelle|default:"Tous niveaux" }}</td>
+              <td>
+                {% if f.actif %}
+                  <span class="badge rounded-pill text-bg-success">Actif</span>
+                {% else %}
+                  <span class="badge rounded-pill text-bg-secondary">Inactif</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a class="btn btn-sm btn-outline-danger" href="{% url 'paiements:frais_delete' f.id %}">
+                  <i class="bi bi-trash me-1"></i>Supprimer
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="text-center text-muted py-5">
+                <i class="bi bi-receipt-cutoff d-block fs-2 mb-2"></i>
+                Aucune attribution trouvee.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+  .fees-hero {
+    align-items: center;
+    background: linear-gradient(135deg, #0f4ec9 0%, #6930a3 58%, #f58726 100%);
+    border-radius: 18px;
+    color: #fff;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    padding: 1.25rem 1.4rem;
+  }
+  .fees-hero h1 {
+    font-size: 1.55rem;
+    font-weight: 900;
+    margin: 0;
+  }
+  .fees-hero p {
+    color: rgba(255,255,255,.82);
+    margin: .25rem 0 0;
+  }
+  .fees-kicker {
+    color: rgba(255,255,255,.7);
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .fees-primary-action {
+    border: 0;
+    color: #0f4ec9;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .fees-toolbar,
+  .fees-table-card {
+    background: #fff;
+    border: 1px solid #dbe5f2;
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(15, 78, 201, .06);
+    padding: 1rem;
+  }
+  .fees-table-card {
+    padding: 0;
+    overflow: hidden;
+  }
+  .fees-table-head {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    padding: 1rem;
+  }
+  .fees-table thead th {
+    background: #f3f7ff;
+    color: #324158;
+    font-size: .84rem;
+    text-transform: uppercase;
+  }
+  @media (max-width: 767.98px) {
+    .fees-hero {
+      align-items: stretch;
+      flex-direction: column;
+      border-radius: 14px;
+    }
+    .fees-primary-action {
+      width: 100%;
+    }
+  }
+</style>
+{% endblock %}

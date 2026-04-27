@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Classe{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Gestion de classe: {{ classe.libelle }}</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'classes:classe_list' %}">Retour classes</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h2 class="h6 text-uppercase text-muted">Informations de la classe</h2>
+        <table class="table table-sm mb-0">
+          <tr><th>Classe</th><td>{{ classe.libelle }}</td></tr>
+          <tr><th>Niveau</th><td>{{ classe.niveau.libelle }}</td></tr>
+          <tr><th>Année</th><td>{{ classe.annee_scolaire.libelle }}</td></tr>
+          <tr><th>Groupe</th><td>{% if classe.groupe %}{{ classe.groupe.libelle }}{% else %}-{% endif %}</td></tr>
+          <tr><th>Salle</th><td>{% if classe.salle %}{{ classe.salle.libelle }}{% else %}-{% endif %}</td></tr>
+          <tr><th>Cycle</th><td>{{ classe.get_cycle_display }}</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h6 mb-0">Professeurs de la classe</h2>
+          <span class="badge text-bg-light border">Liste automatique</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-striped mb-0">
+            <thead>
+              <tr>
+                <th>Matricule</th>
+                <th>Nom</th>
+                <th>Contact</th>
+                <th>Matières</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in enseignants_classe %}
+                <tr>
+                  <td>{{ item.enseignant.matricule_ens }}</td>
+                  <td>{{ item.enseignant.nom_ens }} {{ item.enseignant.prenom_ens }}</td>
+                  <td>{{ item.enseignant.contact_ens|default:"-" }}</td>
+                  <td>{{ item.matieres }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="text-center text-muted">Aucun professeur n'a encore cours dans cette classe.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h6 mb-0">Élèves de la classe</h2>
+          <span class="badge text-bg-light border">Élèves actifs de l'année</span>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="remove_eleve">
+          <div class="table-responsive">
+            <table class="table table-sm table-striped mb-0">
+              <thead>
+                <tr>
+                  <th style="width:40px;"></th>
+                  <th>Matricule</th>
+                  <th>Nom et prénoms</th>
+                  <th>Sexe</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for e in eleves_classe %}
+                  <tr>
+                    <td><input type="checkbox" name="eleve_ids_remove" value="{{ e.id }}"></td>
+                    <td>{{ e.matricule }}</td>
+                    <td>{{ e.nom }} {{ e.prenoms }}</td>
+                    <td>{{ e.get_sexe_display }}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="4" class="text-center text-muted">Aucun élève dans cette classe.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="mt-2">
+            <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer sélection</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

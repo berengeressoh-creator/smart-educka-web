@@ -1,0 +1,115 @@
+{% extends "portal_base.html" %}
+
+{% block title %}{{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="portal-section mb-4">
+  <div class="portal-section-head">
+    <div>
+      <h2 class="portal-section-title">Selection de la saisie</h2>
+      <p class="portal-section-subtitle">Choisissez la classe, la periode et la date d'absence a renseigner.</p>
+    </div>
+  </div>
+  <div class="portal-section-body">
+    <form method="get" class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Classe</label>
+        <select name="classe_id" class="form-select">
+          <option value="">Selectionner</option>
+          {% for classe in classes %}
+            <option value="{{ classe.id }}" {% if selected_classe and selected_classe.id == classe.id %}selected{% endif %}>{{ classe.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Periode</label>
+        <select name="periode_id" class="form-select">
+          <option value="">Selectionner</option>
+          {% for periode in periodes %}
+            <option value="{{ periode.id }}" {% if selected_periode and selected_periode.id == periode.id %}selected{% endif %}>{{ periode.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Date</label>
+        <input type="date" name="date_absence" value="{{ selected_date }}" class="form-control">
+      </div>
+      <div class="col-12 d-flex justify-content-end">
+        <button type="submit" class="btn btn-primary">Afficher la feuille</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="portal-section">
+  <div class="portal-section-head">
+    <div>
+      <h2 class="portal-section-title">Feuille des absences</h2>
+      <p class="portal-section-subtitle">{% if selected_classe and selected_periode %}{{ selected_classe.libelle }} - {{ selected_periode.libelle }} - {{ selected_annee.libelle }}{% else %}Selectionnez une classe et une periode pour commencer.{% endif %}</p>
+    </div>
+  </div>
+  <div class="portal-section-body">
+    {% if selected_classe and selected_periode %}
+      <form method="post" data-offline-entity="ABSENCE" data-classe-id="{{ selected_classe.id }}" data-periode-id="{{ selected_periode.id }}" data-date-absence="{{ selected_date }}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save">
+        <input type="hidden" name="classe_id" value="{{ selected_classe.id }}">
+        <input type="hidden" name="periode_id" value="{{ selected_periode.id }}">
+        <input type="hidden" name="date_absence" value="{{ selected_date }}">
+
+        <div class="table-responsive">
+          <table class="table portal-table">
+            <thead>
+              <tr>
+                <th>Eleve</th>
+                <th class="text-end">Heures</th>
+                <th>Justifiee</th>
+                <th>Motif principal</th>
+                <th>Motif libre</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in rows %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ row.eleve.nom }} {{ row.eleve.prenoms }}</div>
+                    <div class="text-muted small">{{ row.eleve.matricule }}</div>
+                  </td>
+                  <td class="text-end" style="max-width: 150px;">
+                    <input type="number" name="h_{{ row.eleve.id }}" step="0.01" min="0" max="24" value="{{ row.heures }}" class="form-control text-end">
+                  </td>
+                  <td style="width: 120px;">
+                    <div class="form-check d-flex justify-content-center">
+                      <input class="form-check-input" type="checkbox" name="j_{{ row.eleve.id }}" value="1" {% if row.est_justifiee %}checked{% endif %}>
+                    </div>
+                  </td>
+                  <td style="min-width: 220px;">
+                    <select name="mt_{{ row.eleve.id }}" class="form-select">
+                      <option value="">Aucun</option>
+                      {% for motif in motif_options %}
+                        <option value="{{ motif }}" {% if row.motif_type == motif %}selected{% endif %}>{{ motif }}</option>
+                      {% endfor %}
+                      <option value="__other__" {% if row.motif_type == '__other__' %}selected{% endif %}>Autre motif</option>
+                    </select>
+                  </td>
+                  <td style="min-width: 220px;">
+                    <input type="text" name="mc_{{ row.eleve.id }}" value="{{ row.motif_custom }}" class="form-control" placeholder="Precisons si necessaire">
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Aucun eleve visible dans cette classe.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="d-flex justify-content-end mt-3">
+          <button type="submit" class="btn btn-primary">Enregistrer les absences</button>
+        </div>
+      </form>
+    {% else %}
+      <div class="alert alert-info mb-0">Choisissez une classe, une periode et une date pour afficher la grille de saisie.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

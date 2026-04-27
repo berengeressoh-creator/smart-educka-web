@@ -1,0 +1,485 @@
+{% extends "portal_base.html" %}
+
+{% block title %}{{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="portal-stat-card">
+      <div class="portal-stat-kicker">Eleve suivi</div>
+      <div class="fw-semibold">{{ student.nom }} {{ student.prenoms }}</div>
+      <div class="text-muted small">{{ student.classe.libelle|default:"Classe non affectee" }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="portal-stat-card">
+      <div class="portal-stat-kicker">Annee active</div>
+      <div class="portal-stat-value" style="font-size:1.2rem;">{{ current_year.libelle|default:"-" }}</div>
+      <div class="text-muted small">Cadre scolaire actuellement ouvert dans l'etablissement.</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="portal-stat-card">
+      <div class="portal-stat-kicker">Total verse</div>
+      <div class="portal-stat-value" style="font-size:1.4rem;">{{ total_paid|floatformat:0 }}</div>
+      <div class="text-muted small">Montants regles sur la scolarite de l'eleve.</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="portal-stat-card">
+      <div class="portal-stat-kicker">Reste estime</div>
+      <div class="portal-stat-value" style="font-size:1.4rem;">{{ total_balance|floatformat:0 }}</div>
+      <div class="text-muted small">Solde calcule sur les frais actifs attribues.</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="portal-stat-card">
+      <div class="portal-stat-kicker">Moyenne trimestrielle</div>
+      {% if latest_bulletin %}
+        <div class="portal-stat-value" style="font-size:1.4rem;">{{ latest_bulletin.moy_generale|floatformat:2 }}/20</div>
+        <div class="text-muted small">{{ latest_bulletin.periode.libelle }}{% if latest_bulletin.rang_general %} · Rang {{ latest_bulletin.rang_general }}{% endif %}</div>
+      {% else %}
+        <div class="portal-stat-value" style="font-size:1.2rem;">-</div>
+        <div class="text-muted small">Aucun bulletin enregistre pour le moment.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="portal-stat-card">
+      <div class="portal-stat-kicker">Emploi du temps</div>
+      {% if planning_has_data %}
+        <div class="portal-stat-value" style="font-size:1.4rem;">{{ planning_rows|length }}</div>
+        <div class="text-muted small">Creneaux programmes pour la classe {{ student.classe.libelle|default:"-" }}.</div>
+      {% else %}
+        <div class="portal-stat-value" style="font-size:1.2rem;">-</div>
+        <div class="text-muted small">Aucun emploi du temps disponible pour la classe actuelle.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if parent_section == "overview" %}
+  <div class="row g-4">
+    <div class="col-xl-6">
+      <div class="portal-section mb-4">
+        <div class="portal-section-head">
+          <div>
+            <h2 class="portal-section-title">Fiche eleve</h2>
+            <p class="portal-section-subtitle">Informations autorisees pour le suivi du parent.</p>
+          </div>
+        </div>
+        <div class="portal-section-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <div class="portal-stat-card">
+                <div class="portal-stat-kicker">Matricule</div>
+                <div class="fw-semibold">{{ student.matricule }}</div>
+              </div>
+            </div>
+            <div class="col-12">
+              <div class="portal-stat-card">
+                <div class="portal-stat-kicker">Classe</div>
+                <div class="fw-semibold">{{ student.classe.libelle|default:"Non definie" }}</div>
+              </div>
+            </div>
+            <div class="col-12">
+              <div class="portal-stat-card">
+                <div class="portal-stat-kicker">Representant legal</div>
+                <div class="fw-semibold">{{ student.nom_representant|default:student.nom_responsable|default:"-" }}</div>
+                <div class="text-muted small">{{ student.telephone_representant|default:student.telephone_responsable1|default:"Aucun contact" }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-6">
+      <div class="portal-section">
+        <div class="portal-section-head">
+          <div>
+            <h2 class="portal-section-title">Frais et situation</h2>
+            <p class="portal-section-subtitle">Synthese des frais autorises dans votre espace.</p>
+          </div>
+        </div>
+        <div class="portal-section-body">
+          <div class="table-responsive">
+            <table class="table portal-table">
+              <thead>
+                <tr>
+                  <th>Frais</th>
+                  <th>Annee</th>
+                  <th class="text-end">Montant</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for fee in fees %}
+                  <tr>
+                    <td>{{ fee.scolarite.libelle }}</td>
+                    <td>{{ fee.annee_scolaire.libelle }}</td>
+                    <td class="text-end">{{ fee.scolarite.montant_total|floatformat:0 }}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="3" class="text-center text-muted py-4">Aucun frais actif n'est attribue.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="portal-section mb-4">
+        <div class="portal-section-head">
+          <div>
+            <h2 class="portal-section-title">Emploi du temps</h2>
+            <p class="portal-section-subtitle">Planning hebdomadaire de la classe actuelle de l'eleve.</p>
+          </div>
+        </div>
+        <div class="portal-section-body">
+          {% if planning_has_data %}
+            <div class="table-responsive">
+              <table class="table portal-table table-bordered align-middle">
+                <thead>
+                  <tr>
+                    <th>Plage horaire</th>
+                    {% for jour in planning_jours %}
+                      <th>{{ jour.jour }}</th>
+                    {% endfor %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in planning_grid_rows %}
+                    <tr>
+                      <th>{{ row.plage.plage_horaire }}</th>
+                      {% for cours in row.cells %}
+                        <td>
+                          {% if cours %}
+                            <div class="fw-semibold">{{ cours.matiere.libelle_matiere|default:"-" }}</div>
+                            <div class="text-muted small">
+                              {{ cours.enseignant.nom_ens|default:"-" }}{% if cours.enseignant and cours.salle_de_cour %} · {% endif %}{{ cours.salle_de_cour.libelle|default:"" }}
+                            </div>
+                          {% else %}
+                            <span class="text-muted">-</span>
+                          {% endif %}
+                        </td>
+                      {% endfor %}
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="text-center text-muted py-4">Aucun emploi du temps n'est encore programme pour la classe actuelle.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="portal-section">
+        <div class="portal-section-head">
+          <div>
+            <h2 class="portal-section-title">Bulletin trimestriel</h2>
+            <p class="portal-section-subtitle">Consultez la moyenne generale et imprimez le bulletin deja enregistre.</p>
+          </div>
+        </div>
+        <div class="portal-section-body">
+          {% if latest_bulletin %}
+            <div class="row g-3 align-items-stretch">
+              <div class="col-md-4">
+                <div class="portal-stat-card">
+                  <div class="portal-stat-kicker">Periode</div>
+                  <div class="fw-semibold">{{ latest_bulletin.periode.libelle }}</div>
+                  <div class="text-muted small">{{ latest_bulletin.annee_scolaire.libelle }}</div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="portal-stat-card">
+                  <div class="portal-stat-kicker">Moyenne generale</div>
+                  <div class="portal-stat-value" style="font-size:1.4rem;">{{ latest_bulletin.moy_generale|floatformat:2 }}/20</div>
+                  <div class="text-muted small">{% if latest_bulletin.rang_general %}Rang {{ latest_bulletin.rang_general }}{% else %}Rang non disponible{% endif %}</div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="portal-stat-card d-flex flex-column justify-content-between">
+                  <div>
+                    <div class="portal-stat-kicker">Bulletin</div>
+                    <div class="fw-semibold">Document disponible</div>
+                    <div class="text-muted small">Ouvrez le bulletin dans une nouvelle fenetre pour impression.</div>
+                  </div>
+                  <div class="mt-3">
+                    <a class="btn btn-primary w-100" href="{% url 'parent_bulletin_print' latest_bulletin.pk %}" target="_blank" rel="noopener">
+                      <i class="bi bi-printer me-1"></i>Imprimer le bulletin
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <div class="text-center text-muted py-4">Aucun bulletin enregistre n'est encore disponible pour cet eleve.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% elif parent_section == "notes" %}
+  <div class="portal-section">
+    <div class="portal-section-head">
+      <div>
+        <h2 class="portal-section-title">Notes recentes</h2>
+        <p class="portal-section-subtitle">Dernieres notes disponibles pour l'eleve.</p>
+      </div>
+    </div>
+    <div class="portal-section-body">
+      <div class="table-responsive">
+        <table class="table portal-table">
+          <thead>
+            <tr>
+              <th>Evaluation</th>
+              <th>Periode</th>
+              <th>Date</th>
+              <th class="text-end">Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for note in notes %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ note.evaluation.libelle_evaluation }}</div>
+                  <div class="text-muted small">{{ note.evaluation.soumatiere.libelle_soumatiere }}</div>
+                </td>
+                <td>{{ note.evaluation.periode.libelle }}</td>
+                <td>{{ note.evaluation.date_evaluation|date:"d/m/Y" }}</td>
+                <td class="text-end">{{ note.note }}/{{ note.evaluation.bareme }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">Aucune note publiee pour le moment.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% elif parent_section == "absences" %}
+  <div class="portal-section">
+    <div class="portal-section-head">
+      <div>
+        <h2 class="portal-section-title">Absences</h2>
+        <p class="portal-section-subtitle">Historique recent des absences et leur statut.</p>
+      </div>
+    </div>
+    <div class="portal-section-body">
+      <div class="table-responsive">
+        <table class="table portal-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Periode</th>
+              <th>Classe</th>
+              <th class="text-end">Heures</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for absence in absences %}
+              <tr>
+                <td>{{ absence.date_absence|date:"d/m/Y" }}</td>
+                <td>{{ absence.periode.libelle }}</td>
+                <td>{{ absence.classe_de_cour.libelle }}</td>
+                <td class="text-end">
+                  {{ absence.heures }}
+                  {% if absence.est_justifiee %}
+                    <span class="badge text-bg-success ms-1">Justifiee</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">Aucune absence disponible.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% elif parent_section == "evaluations" %}
+  <div class="portal-section">
+    <div class="portal-section-head">
+      <div>
+        <h2 class="portal-section-title">Evaluations planifiees</h2>
+        <p class="portal-section-subtitle">Les evaluations associees a la classe actuelle de l'eleve.</p>
+      </div>
+    </div>
+    <div class="portal-section-body">
+      <div class="table-responsive">
+        <table class="table portal-table">
+          <thead>
+            <tr>
+              <th>Evaluation</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for evaluation in evaluations %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ evaluation.libelle_evaluation }}</div>
+                  <div class="text-muted small">{{ evaluation.soumatiere.libelle_soumatiere }}</div>
+                </td>
+                <td>{{ evaluation.date_evaluation|date:"d/m/Y" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="2" class="text-center text-muted py-4">Aucune evaluation planifiee.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% elif parent_section == "paiements" %}
+  <div class="portal-section">
+    <div class="portal-section-head">
+      <div>
+        <h2 class="portal-section-title">Paiements recents</h2>
+        <p class="portal-section-subtitle">Historique des paiements autorises dans l'espace parent.</p>
+      </div>
+    </div>
+    <div class="portal-section-body">
+      <div class="table-responsive">
+        <table class="table portal-table">
+          <thead>
+            <tr>
+              <th>Libelle</th>
+              <th>Mode</th>
+              <th class="text-end">Montant</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for payment in payments %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ payment.libelle }}</div>
+                  <div class="text-muted small">{{ payment.date_paiement|date:"d/m/Y" }}</div>
+                </td>
+                <td>{{ payment.get_mode_display }}</td>
+                <td class="text-end">{{ payment.montant|floatformat:0 }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-center text-muted py-4">Aucun paiement enregistre.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% elif parent_section == "bulletins" %}
+  <div class="portal-section">
+    <div class="portal-section-head">
+      <div>
+        <h2 class="portal-section-title">Bulletins enregistres</h2>
+        <p class="portal-section-subtitle">Historique des bulletins disponibles avec la moyenne trimestrielle de l'eleve.</p>
+      </div>
+    </div>
+    <div class="portal-section-body">
+      <div class="table-responsive">
+        <table class="table portal-table">
+          <thead>
+            <tr>
+              <th>Periode</th>
+              <th>Annee</th>
+              <th class="text-end">Moyenne</th>
+              <th class="text-end">Rang</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for bulletin in bulletins %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ bulletin.periode.libelle }}</div>
+                  <div class="text-muted small">{{ bulletin.classe_de_cour.libelle }}</div>
+                </td>
+                <td>{{ bulletin.annee_scolaire.libelle }}</td>
+                <td class="text-end">{{ bulletin.moy_generale|floatformat:2 }}/20</td>
+                <td class="text-end">{% if bulletin.rang_general %}{{ bulletin.rang_general }}{% else %}-{% endif %}</td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-primary" href="{% url 'parent_bulletin_print' bulletin.pk %}" target="_blank" rel="noopener">
+                    <i class="bi bi-printer me-1"></i>Imprimer
+                  </a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">Aucun bulletin enregistre pour le moment.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% elif parent_section == "emploi_du_temps" %}
+  <div class="portal-section">
+    <div class="portal-section-head">
+      <div>
+        <h2 class="portal-section-title">Emploi du temps de l'eleve</h2>
+        <p class="portal-section-subtitle">Visualisation complete du planning hebdomadaire de la classe {{ student.classe.libelle|default:"-" }}.</p>
+      </div>
+    </div>
+    <div class="portal-section-body">
+      {% if planning_has_data %}
+        <div class="table-responsive mb-4">
+          <table class="table portal-table">
+            <thead>
+              <tr>
+                <th>Jour</th>
+                <th>Horaire</th>
+                <th>Matiere</th>
+                <th>Professeur</th>
+                <th>Salle</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cours in planning_rows %}
+                <tr>
+                  <td>{{ cours.jour.jour }}</td>
+                  <td>{{ cours.plage_horaire.plage_horaire }}</td>
+                  <td>{{ cours.matiere.libelle_matiere|default:"-" }}</td>
+                  <td>{{ cours.enseignant.nom_ens|default:"-" }} {{ cours.enseignant.prenom_ens|default:"" }}</td>
+                  <td>{{ cours.salle_de_cour.libelle|default:"-" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="table-responsive">
+          <table class="table portal-table table-bordered align-middle">
+            <thead>
+              <tr>
+                <th>Plage horaire</th>
+                {% for jour in planning_jours %}
+                  <th>{{ jour.jour }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in planning_grid_rows %}
+                <tr>
+                  <th>{{ row.plage.plage_horaire }}</th>
+                  {% for cours in row.cells %}
+                    <td>
+                      {% if cours %}
+                        <div class="fw-semibold">{{ cours.matiere.libelle_matiere|default:"-" }}</div>
+                        <div class="text-muted small">{{ cours.enseignant.nom_ens|default:"-" }}</div>
+                      {% else %}
+                        <span class="text-muted">-</span>
+                      {% endif %}
+                    </td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center text-muted py-4">Aucun emploi du temps n'est encore disponible pour cet eleve.</div>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

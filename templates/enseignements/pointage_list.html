@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ title }}</h1>
+      <div class="text-muted small">Ecole active : {{ ecole_active.nom_ecole|default:"-" }} | Annee scolaire : {{ annee_active.libelle|default:"-" }}</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-primary" href="{% url 'enseignements:pointage_hours' %}"><i class="bi bi-calculator me-1"></i>Calcul des heures</a>
+      <a class="btn btn-primary" href="{% url 'enseignements:pointage_create' %}"><i class="bi bi-plus-circle me-1"></i>Ajouter un pointage</a>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+          <label for="id_mois_pointage" class="form-label">Mois</label>
+          <input
+            type="month"
+            id="id_mois_pointage"
+            name="mois_pointage"
+            class="form-control"
+            value="{{ mois_filter }}"
+          >
+        </div>
+        <div class="col-12 col-md-5">
+          <label for="id_enseignant" class="form-label">Professeur</label>
+          <select id="id_enseignant" name="enseignant" class="form-select">
+            <option value="">Tous les professeurs</option>
+            {% for enseignant in enseignants %}
+              <option value="{{ enseignant.id }}" {% if enseignant_filter == enseignant.id|stringformat:"s" %}selected{% endif %}>
+                {{ enseignant }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-funnel me-1"></i>Filtrer</button>
+          <a href="{% url 'enseignements:pointage_list' %}" class="btn btn-outline-secondary flex-fill">Reinitialiser</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 pb-0 d-flex justify-content-between align-items-center gap-2">
+      <div class="text-muted small">Resultats : {{ result_count }}</div>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Professeur</th>
+              <th>Mois</th>
+              <th>Date debut</th>
+              <th>Date fin</th>
+              <th class="text-end">Heures</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in pointages %}
+              <tr>
+                <td>{{ item.enseignant }}</td>
+                <td>{{ item.mois_pointage }}</td>
+                <td>{{ item.date_debut|date:"d/m/Y" }}</td>
+                <td>{{ item.date_fin|date:"d/m/Y" }}</td>
+                <td class="text-end">{{ item.nbre_heure }}</td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-primary" href="{% url 'enseignements:pointage_update' item.pk %}">Modifier</a>
+                  <a class="btn btn-sm btn-outline-danger" href="{% url 'enseignements:pointage_delete' item.pk %}">Supprimer</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="6" class="text-center text-muted py-4">Aucun pointage enregistre pour le moment.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% include "enseignements/_pagination.html" %}
+  </div>
+</div>
+{% endblock %}

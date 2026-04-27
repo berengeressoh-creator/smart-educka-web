@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Rapports DRENA{% endblock %}
+
+{% block extra_head %}
+<style>
+  .drena-shell { max-width: 980px; }
+  .drena-panel {
+    border: 1px solid #d8dde6;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+  .drena-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .drena-stat {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+    background: #f8fafc;
+  }
+  .drena-stat span { display: block; color: #64748b; font-size: 0.82rem; }
+  .drena-stat strong { font-size: 1.35rem; color: #0f172a; }
+  .loading-message { display: none; }
+  .is-loading .loading-message { display: block; }
+  .is-loading button[type="submit"] { pointer-events: none; opacity: 0.75; }
+  @media (max-width: 768px) {
+    .drena-summary { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="drena-shell">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h4 mb-1">Rapports DRENA</h1>
+      <div class="text-muted">Generation automatique des rapports trimestriels officiels Word.</div>
+    </div>
+  </div>
+
+  <div class="drena-panel p-3 p-md-4 mb-3">
+    <form method="post" id="drenaReportForm" class="row g-3 align-items-end">
+      {% csrf_token %}
+      <div class="col-md-5">
+        <label class="form-label">Annee scolaire</label>
+        <select name="annee_scolaire" class="form-select" required>
+          <option value="">---------</option>
+          {% for annee in annees %}
+            <option value="{{ annee.id }}" {% if selected_annee and selected_annee.id == annee.id %}selected{% endif %}>{{ annee.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Rapport</label>
+        <select name="trimestre" class="form-select" required>
+          {% for code, label in trimesters %}
+            <option value="{{ code }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-file-earmark-word me-1"></i>Generer
+        </button>
+      </div>
+      <div class="col-12">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" role="switch" id="includeExcel" name="include_excel" value="1">
+          <label class="form-check-label" for="includeExcel">Exporter aussi en Excel</label>
+        </div>
+      </div>
+      <div class="col-12 loading-message">
+        <div class="alert alert-info mb-0">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          Generation du fichier en cours...
+        </div>
+      </div>
+    </form>
+  </div>
+
+  {% if preview_context %}
+    {% if preview_context.warnings %}
+      <div class="alert alert-warning">
+        {% for warning in preview_context.warnings %}
+          <div>{{ warning }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <div class="drena-summary mb-3">
+      <div class="drena-stat"><span>Classes</span><strong>{{ preview_context.results.summary.nb_classes }}</strong></div>
+      <div class="drena-stat"><span>Eleves</span><strong>{{ preview_context.results.summary.effectif_total }}</strong></div>
+      <div class="drena-stat"><span>Garcons/Filles</span><strong>{{ preview_context.results.summary.effectif_total }}</strong></div>
+      <div class="drena-stat"><span>Personnel</span><strong>{{ preview_context.staff.admin_summary.total }}</strong></div>
+    </div>
+  {% else %}
+    <div class="alert alert-warning">
+      Donnees insuffisantes pour afficher un apercu. Le rapport remplira les rubriques manquantes avec 0 ou Neant.
+    </div>
+  {% endif %}
+
+  <div class="alert alert-secondary border">
+    Les fichiers generes sont strictement limites a l'ecole connectee, a l'annee scolaire selectionnee et au trimestre choisi.
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const drenaReportForm = document.getElementById('drenaReportForm');
+  if (drenaReportForm) {
+    drenaReportForm.addEventListener('submit', () => {
+      drenaReportForm.classList.add('is-loading');
+      setTimeout(() => drenaReportForm.classList.remove('is-loading'), 8000);
+    });
+  }
+</script>
+{% endblock %}

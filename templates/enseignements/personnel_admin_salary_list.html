@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% load salary_extras %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .admin-salary-shell {
+    background: linear-gradient(180deg, #faf7fc 0%, #f2edf7 100%);
+    border: 1px solid #e1d8ea;
+    border-radius: 24px;
+    padding: 1.1rem;
+  }
+  .admin-salary-toolbar,
+  .admin-salary-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: end;
+  }
+  .admin-salary-field {
+    min-width: 220px;
+  }
+  .admin-salary-summary {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .9rem;
+  }
+  .admin-salary-kpi {
+    background: #fff;
+    border: 1px solid #e1d8ea;
+    border-radius: 18px;
+    padding: .95rem 1rem;
+    box-shadow: 0 14px 28px rgba(69, 33, 82, .06);
+  }
+  .admin-salary-kpi-label {
+    color: #7a6283;
+    font-size: .8rem;
+    margin-bottom: .15rem;
+  }
+  .admin-salary-kpi-value {
+    color: #4f2757;
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+  .admin-salary-table {
+    font-size: .88rem;
+  }
+  .admin-salary-table thead th {
+    background: #7d3f82;
+    color: #fff;
+    border-color: rgba(255,255,255,.18);
+    font-weight: 700;
+    vertical-align: middle;
+  }
+  .admin-salary-table tbody td,
+  .admin-salary-table tfoot td {
+    vertical-align: middle;
+  }
+  .admin-salary-table tfoot td {
+    background: #fbf7ff;
+    font-weight: 700;
+  }
+  .admin-salary-name-col {
+    min-width: 290px;
+  }
+  .admin-salary-fonction-col {
+    min-width: 250px;
+  }
+  .admin-salary-month-col {
+    min-width: 120px;
+  }
+  .admin-salary-money-col {
+    min-width: 170px;
+  }
+  .admin-salary-status-col {
+    min-width: 110px;
+  }
+  .admin-salary-switch .form-check-input {
+    cursor: pointer;
+  }
+  @media (max-width: 991.98px) {
+    .admin-salary-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767.98px) {
+    .admin-salary-shell { padding: .9rem; border-radius: 18px; }
+    .admin-salary-summary { grid-template-columns: 1fr; }
+    .admin-salary-field { min-width: 100%; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ title }}</h1>
+      <div class="text-muted small">Ecole active : {{ ecole_active.nom_ecole|default:"-" }} | Annee scolaire : {{ annee_active.libelle|default:"-" }}</div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'enseignements:personnel_admin_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-person-workspace me-1"></i>Personnel administratif
+      </a>
+      <a href="{% url 'enseignements:fonction_admin_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-briefcase me-1"></i>Fonctions admin
+      </a>
+    </div>
+  </div>
+
+  <div class="admin-salary-shell">
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-xl-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white border-0 pb-0">
+            <h2 class="h5 mb-1">Generer ou actualiser un mois</h2>
+            <p class="text-muted small mb-0">Genere les salaires du personnel administratif pour le mois choisi.</p>
+          </div>
+          <div class="card-body">
+            <form method="post" class="admin-salary-toolbar">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="calculate">
+              <div class="admin-salary-field">
+                <label for="{{ generation_form.mois_salaire.id_for_label }}" class="form-label">{{ generation_form.mois_salaire.label }}</label>
+                {{ generation_form.mois_salaire }}
+                {% for error in generation_form.mois_salaire.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+              </div>
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-calculator me-1"></i>Calculer le mois
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-xl-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white border-0 pb-0">
+            <h2 class="h5 mb-1">Filtrer les salaires</h2>
+            <p class="text-muted small mb-0">Affiche les salaires administratifs par mois.</p>
+          </div>
+          <div class="card-body">
+            <form method="get" class="admin-salary-filters">
+              <div class="admin-salary-field">
+                <label for="admin-salary-month-filter" class="form-label">Mois</label>
+                <input id="admin-salary-month-filter" type="month" name="mois_salaire" value="{{ mois_filter }}" class="form-control">
+              </div>
+              <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-funnel me-1"></i>Filtrer
+              </button>
+              <a href="{% url 'enseignements:personnel_admin_salary_list' %}" class="btn btn-outline-secondary">Reinitialiser</a>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-12">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white border-0 pb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <h2 class="h5 mb-1">Synthese</h2>
+              <p class="text-muted small mb-0">AVS et cotisation exceptionnelle sont encore a zero par defaut sur cette premiere version.</p>
+            </div>
+            <form method="post" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="save_validated">
+              <input type="hidden" name="mois_salaire_filter" value="{{ mois_filter }}">
+              <button type="submit" class="btn btn-success" {% if not validated_count %}disabled{% endif %}>
+                <i class="bi bi-save me-1"></i>Enregistrer les salaires valides
+              </button>
+            </form>
+          </div>
+          <div class="card-body">
+            <div class="admin-salary-summary">
+              <div class="admin-salary-kpi">
+                <div class="admin-salary-kpi-label">Lignes de salaire</div>
+                <div class="admin-salary-kpi-value">{{ personnel_count }}</div>
+              </div>
+              <div class="admin-salary-kpi">
+                <div class="admin-salary-kpi-label">En attente</div>
+                <div class="admin-salary-kpi-value">{{ pending_count }}</div>
+              </div>
+              <div class="admin-salary-kpi">
+                <div class="admin-salary-kpi-label">Valides</div>
+                <div class="admin-salary-kpi-value">{{ validated_count }}</div>
+              </div>
+              <div class="admin-salary-kpi">
+                <div class="admin-salary-kpi-label">Payes</div>
+                <div class="admin-salary-kpi-value">{{ paid_count }}</div>
+              </div>
+              <div class="admin-salary-kpi">
+                <div class="admin-salary-kpi-label">Net total a payer</div>
+                <div class="admin-salary-kpi-value">{{ total_net|cfa }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table admin-salary-table mb-0 align-middle">
+          <thead>
+            <tr>
+              <th class="admin-salary-name-col">Nom complet</th>
+              <th class="admin-salary-fonction-col">Fonction</th>
+              <th class="admin-salary-month-col">Mois</th>
+              <th class="admin-salary-money-col text-end">Salaire de base</th>
+              <th class="admin-salary-money-col text-end">AVS</th>
+              <th class="admin-salary-money-col text-end">Cotisation <br> Exceptionnelle</th>
+              <th class="admin-salary-money-col text-end">Net a Payer</th>
+              <th class="admin-salary-status-col text-center">Valider</th>
+              <th class="admin-salary-status-col">Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td>{{ row.nom_complet|default:row.personnel.nom_et_prenoms_personnel|upper }}</td>
+                <td>{{ row.fonction|upper }}</td>
+                <td>{{ row.mois_salaire|month_label }}</td>
+                <td class="text-end">{{ row.salaire_base|cfa }}</td>
+                <td class="text-end">{{ row.avs|cfa }}</td>
+                <td class="text-end">{{ row.cotisation_exceptionnelle|cfa }}</td>
+                <td class="text-end">{{ row.montant_net|cfa }}</td>
+                <td class="text-center">
+                  <form method="post" action="{% url 'enseignements:personnel_admin_salary_toggle_validation' row.pk %}" class="d-inline-block admin-salary-switch">
+                    {% csrf_token %}
+                    <input type="hidden" name="mois_salaire" value="{{ mois_filter }}">
+                    <div class="form-check form-switch mb-0 d-inline-flex justify-content-center">
+                      <input class="form-check-input" type="checkbox" name="validated" value="on" role="switch" onchange="this.form.submit()"
+                             {% if row.statut == 'VALIDE' or row.statut == 'PAYE' %}checked{% endif %}
+                             {% if row.statut == 'PAYE' %}disabled{% endif %}>
+                    </div>
+                  </form>
+                </td>
+                <td>
+                  {% if row.statut == 'PAYE' %}
+                    <span class="badge text-bg-success">Paye</span>
+                  {% elif row.statut == 'VALIDE' %}
+                    <span class="badge text-bg-primary">Valide</span>
+                  {% else %}
+                    <span class="badge text-bg-secondary">En attente</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="9" class="text-center text-muted py-4">Aucun salaire administratif genere pour la selection courante.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Somme</td>
+              <td></td>
+              <td>{{ personnel_count }}</td>
+              <td class="text-end">{{ total_salaire_base|cfa }}</td>
+              <td class="text-end">{{ total_avs|cfa }}</td>
+              <td class="text-end">{{ total_cotisation|cfa }}</td>
+              <td class="text-end">{{ total_net|cfa }}</td>
+              <td></td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

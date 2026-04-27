@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="list-page">
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0 list-title">
+    <span class="title-icon">
+      {% if "Enseignant" in title %}<i class="bi bi-person-badge"></i>
+      {% elif "Pointage" in title %}<i class="bi bi-clock-history"></i>
+      {% elif "Cours" in title %}<i class="bi bi-journal-bookmark"></i>
+      {% elif "Evaluation" in title %}<i class="bi bi-clipboard-check"></i>
+      {% elif "Note" in title %}<i class="bi bi-list-check"></i>
+      {% elif "Absence" in title %}<i class="bi bi-calendar-x"></i>
+      {% else %}<i class="bi bi-list-ul"></i>{% endif %}
+    </span>
+    {{ title }}
+  </h1>
+  <a class="btn btn-primary" href="ajouter/"><i class="bi bi-plus-circle me-1"></i>Ajouter</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table list-table mb-0">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Valeur</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for obj in object_list %}
+        <tr>
+          <td>{{ obj.pk }}</td>
+          <td>{{ obj }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-action btn-action-edit" href="{{ obj.pk }}/modifier/"><i class="bi bi-pencil-square"></i>Modifier</a>
+            <a class="btn btn-sm btn-action btn-action-delete" href="{{ obj.pk }}/supprimer/"><i class="bi bi-trash"></i>Supprimer</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="text-center text-muted">Aucune donnee</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "enseignements/_pagination.html" %}
+</div>
+</div>
+{% endblock %}

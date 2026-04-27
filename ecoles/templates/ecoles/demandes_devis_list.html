@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Demandes de devis{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <h1 class="h3 mb-1">Demandes de devis</h1>
+      <p class="text-muted mb-0">Demandes envoy?es depuis le site Samol Technologies.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <span class="badge text-bg-primary-subtle border text-primary-emphasis px-3 py-2">Total : {{ total }}</span>
+      <span class="badge text-bg-warning-subtle border text-warning-emphasis px-3 py-2">Nouvelles : {{ nouveaux }}</span>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+      <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label class="form-label">Recherche</label>
+          <input type="text" name="q" class="form-control" value="{{ search }}" placeholder="Nom, structure, email, message">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Statut</label>
+          <select name="statut" class="form-select">
+            <option value="">Tous</option>
+            <option value="NOUVELLE" {% if statut == "NOUVELLE" %}selected{% endif %}>Nouvelle</option>
+            <option value="TRAITEE" {% if statut == "TRAITEE" %}selected{% endif %}>Trait?e</option>
+            <option value="ARCHIVEE" {% if statut == "ARCHIVEE" %}selected{% endif %}>Archiv?e</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Besoin</label>
+          <select name="besoin" class="form-select">
+            <option value="">Tous</option>
+            {% for item in besoins %}
+              <option value="{{ item }}" {% if besoin == item %}selected{% endif %}>{{ item }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-1 d-grid">
+          <button type="submit" class="btn btn-primary">Filtrer</button>
+        </div>
+        <div class="col-12">
+          <a href="{% url 'ecoles:demandes_devis_list' %}" class="btn btn-link px-0 text-decoration-none">R?initialiser</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Date</th>
+              <th>Nom complet</th>
+              <th>Structure</th>
+              <th>Contact</th>
+              <th>Besoin</th>
+              <th>Statut</th>
+              <th>Emails</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for demande in demandes %}
+              <tr>
+                <td class="text-nowrap">{{ demande.date_creation|date:"d/m/Y H:i" }}</td>
+                <td>{{ demande.nom_complet }}</td>
+                <td>{{ demande.structure }}</td>
+                <td>
+                  <a href="mailto:{{ demande.email }}">{{ demande.email }}</a>
+                </td>
+                <td>{{ demande.besoin_principal }}</td>
+                <td>
+                  {% if demande.statut == "NOUVELLE" %}
+                    <span class="badge text-bg-warning-subtle border text-warning-emphasis">Nouvelle</span>
+                  {% elif demande.statut == "TRAITEE" %}
+                    <span class="badge text-bg-success-subtle border text-success-emphasis">Trait?e</span>
+                  {% else %}
+                    <span class="badge text-bg-secondary-subtle border text-secondary-emphasis">Archiv?e</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="small">Interne : {% if demande.notification_envoyee %}Oui{% else %}Non{% endif %}</div>
+                  <div class="small">Client : {% if demande.accuse_reception_envoye %}Oui{% else %}Non{% endif %}</div>
+                </td>
+                <td style="min-width: 280px;">{{ demande.message|linebreaksbr }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="8" class="text-center text-muted py-4">Aucune demande de devis trouv?e.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

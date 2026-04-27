@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Liste des enseignants</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    body { margin: 0; font-family: "Times New Roman", serif; color: #111; }
+    .print-tools { margin-bottom: 10px; }
+    .sheet { width: 100%; }
+    .header-top { width: 100%; border-collapse: collapse; }
+    .header-top td { vertical-align: top; }
+    .center { text-align: center; }
+    .right { text-align: right; }
+    .title { font-size: 18px; font-weight: 700; text-align: center; margin: 24px 0 10px; }
+    .school-band { margin: 8px 0 10px; background: #c8c8c8; color: #fff; border: 1px solid #8f8f8f; border-radius: 7px; padding: 4px 12px; font-weight: 700; display: grid; grid-template-columns: 140px 1fr 220px; gap: 12px; align-items: center; }
+    .meta-line { font-size: 13px; }
+    .logo { max-width: 86px; max-height: 70px; }
+    .filters { margin: 12px 0 16px; font-size: 13px; }
+    .filters span { display: inline-block; margin-right: 18px; }
+    table.listing { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    table.listing th, table.listing td { border: 1px solid #111; padding: 6px 8px; font-size: 12px; vertical-align: top; }
+    table.listing th { background: #f2dfcf; font-size: 13px; }
+    @media print { .print-tools { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="print-tools">
+    <button type="button" onclick="window.print()">Imprimer</button>
+  </div>
+
+  <div class="sheet">
+    <table class="header-top">
+      <tr>
+        <td style="width: 18%;">
+          {% if ecole.logo %}<img src="{{ ecole.logo.url }}" alt="logo" class="logo">{% endif %}
+        </td>
+        <td class="center" style="width: 46%;">
+          <div style="font-size: 14px; font-weight: 700;">MINISTERE DE L'EDUCATION NATIONALE ET DE L'ALPHABETISATION</div>
+          <div class="meta-line">DREN : {{ ecole.dren|default:"-" }}</div>
+          <div class="meta-line" style="font-weight: 700;">{{ ecole.nom_ecole|upper }}</div>
+        </td>
+        <td class="center" style="width: 36%;">
+          <div style="font-size: 14px; font-weight: 700;">{{ ecole.entete_ligne1 }}</div>
+          <div class="meta-line">{{ ecole.entete_ligne2 }}</div>
+          <div class="meta-line">Code : {{ ecole.code_ecole|default:"-" }} &nbsp;&nbsp; Statut : {{ ecole.get_statut_ecole_display }}</div>
+        </td>
+      </tr>
+    </table>
+
+    <div class="school-band">
+      <span>{{ ecole.sigle_ecole|default:ecole.nom_reduit|default:"-" }}</span>
+      <span class="center">{{ ecole.contacts_telephoniques|default:ecole.adresse_postale|default:"-" }}</span>
+      <span class="right">{{ ecole.ville|default:"-" }}</span>
+    </div>
+
+    <div class="right meta-line">Imprimé par : {{ printed_by }} , le {{ printed_at|date:"d/m/Y" }} à {{ printed_at|time:"H:i" }}</div>
+
+    <div class="title">LISTE DES ENSEIGNANTS</div>
+
+    <div class="filters">
+      <span><strong>Année scolaire :</strong> {{ selected_annee.libelle|default:"Toutes" }}</span>
+      <span><strong>Niveau :</strong> {{ selected_niveau.libelle|default:"Tous" }}</span>
+      <span><strong>Classe :</strong> {{ selected_classe.libelle|default:"Toutes" }}</span>
+    </div>
+
+    <table class="listing">
+      <thead>
+        <tr>
+          <th style="width: 5%;">#</th>
+          {% if show_niveau_column %}
+            <th style="width: 30%;">Nom et prénoms</th>
+            <th style="width: 18%;">Matière</th>
+            <th style="width: 14%;">Contact</th>
+            <th style="width: 13%;">Niveau</th>
+            <th style="width: 20%;">Classe</th>
+          {% else %}
+            <th style="width: 37%;">Nom et prénoms</th>
+            <th style="width: 24%;">Matière</th>
+            <th style="width: 14%;">Contact</th>
+            <th style="width: 20%;">Classe</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ row.enseignant }}</td>
+            <td>{% if row.enseignant.matiere %}{{ row.enseignant.matiere.libelle_matiere }}{% else %}{{ row.enseignant.libelle_matiere|default:"-" }}{% endif %}</td>
+            <td>{{ row.enseignant.contact_ens|default:"-" }}</td>
+            {% if show_niveau_column %}
+              <td>{{ row.niveaux_labels }}</td>
+              <td>{{ row.classes_labels }}</td>
+            {% else %}
+              <td>{{ row.classes_labels }}</td>
+            {% endif %}
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="{% if show_niveau_column %}6{% else %}5{% endif %}" class="center">Aucun enseignant ne correspond à ces filtres.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

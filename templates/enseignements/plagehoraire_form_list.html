@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Plages horaires{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h1 class="h5 mb-3">Ajouter une plage horaire</h1>
+        {% if annee_scolaire_active %}
+          <div class="text-muted small mb-2">Annee active : {{ annee_scolaire_active.libelle }}</div>
+        {% endif %}
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Plages enregistrées</h2>
+        <div class="table-responsive">
+          <table class="table table-striped mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Plage horaire</th>
+                <th>Creneau</th>
+                <th>Ordre</th>
+                <th>Actif</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+              <tr>
+                <td>{{ item.pk }}</td>
+                <td>{{ item.plage_horaire }}</td>
+                <td>{{ item.creneau }}</td>
+                <td>{{ item.ordre_creneau }}</td>
+                <td>{% if item.actif %}Oui{% else %}Non{% endif %}</td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-secondary" href="{% url 'enseignements:plagehoraire_update' item.pk %}">Modifier</a>
+                  <a class="btn btn-sm btn-outline-danger" href="{% url 'enseignements:plagehoraire_delete' item.pk %}">Supprimer</a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="6" class="text-center text-muted">Aucune plage horaire</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

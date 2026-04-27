@@ -1,0 +1,62 @@
+<div class="table-responsive">
+  <table class="table table-hover mb-0 align-middle">
+    <thead class="table-light">
+      <tr>
+        <th>Date</th>
+        <th>Eleve</th>
+        <th class="text-end">Montant</th>
+        <th>Mode</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in paiements %}
+        <tr>
+          <td>{{ p.date_paiement }}</td>
+          <td class="fw-semibold">{{ p.eleve.nom }} {{ p.eleve.prenoms }}</td>
+          <td class="text-end">{{ p.montant }}</td>
+          <td>{{ p.get_mode_display }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'paiements:paiement_detail' p.id %}">Imprimer</a>
+            {% if can_update_paiements %}
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'paiements:paiement_update' p.id %}">Modifier</a>
+            {% endif %}
+            {% if can_delete_paiements %}
+              <a class="btn btn-sm btn-outline-danger" href="{% url 'paiements:paiement_delete' p.id %}">Supprimer</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-4">Aucun paiement</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_obj and page_obj.paginator.num_pages > 1 %}
+  <div class="d-flex justify-content-end mt-3 px-3 pb-3">
+    <nav aria-label="Pagination paiements">
+      <ul class="pagination mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link ajax-page" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if readonly %}&readonly=1{% endif %}">Precedent</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Precedent</span></li>
+        {% endif %}
+
+        <li class="page-item disabled">
+          <span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        </li>
+
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link ajax-page" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if readonly %}&readonly=1{% endif %}">Suivant</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Suivant</span></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+{% endif %}

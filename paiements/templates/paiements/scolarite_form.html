@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block title %}Frais scolaires{% endblock %}
+
+{% block content %}
+<section class="school-fee-form-page">
+  <div class="school-fee-hero mb-3">
+    <div>
+      <div class="school-fee-kicker">Bareme financier</div>
+      <h1>{% if form.instance.pk %}Modifier un frais scolaire{% else %}Ajouter un frais scolaire{% endif %}</h1>
+      <p>Annee scolaire: <strong>{{ annee.libelle|default:annee }}</strong></p>
+    </div>
+    <a class="btn btn-light school-fee-back" href="{% url 'paiements:scolarite_list' %}">
+      <i class="bi bi-arrow-left me-1"></i>Retour
+    </a>
+  </div>
+
+  <form method="post" class="school-fee-card">
+    {% csrf_token %}
+
+    <div class="school-fee-card-head">
+      <div>
+        <h2>Informations du frais scolaire</h2>
+        <p>Definissez le libelle, le niveau concerne et le montant total attendu.</p>
+      </div>
+      <div class="school-fee-icon">
+        <i class="bi bi-receipt"></i>
+      </div>
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger">
+        {% for error in form.non_field_errors %}
+          <div>{{ error }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <label class="form-label fw-semibold" for="{{ form.libelle.id_for_label }}">Libelle</label>
+        {{ form.libelle }}
+        <div class="form-text">Nom visible dans les attributions et les etats financiers.</div>
+        {% for error in form.libelle.errors %}
+          <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="col-lg-5">
+        <label class="form-label fw-semibold" for="{{ form.niveau.id_for_label }}">Niveau</label>
+        {{ form.niveau }}
+        <div class="form-text">Laissez vide si ce frais concerne tous les niveaux.</div>
+        {% for error in form.niveau.errors %}
+          <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="col-lg-7">
+        <label class="form-label fw-semibold" for="{{ form.montant_total.id_for_label }}">Montant total</label>
+        <div class="input-group input-group-lg">
+          {{ form.montant_total }}
+          <span class="input-group-text">F CFA</span>
+        </div>
+        <div class="form-text">Ce montant sera ensuite decoupe en modalites: inscription, versements, frais annexes.</div>
+        {% for error in form.montant_total.errors %}
+          <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="col-lg-5">
+        <div class="school-fee-active-box">
+          <label class="school-fee-switch" for="{{ form.is_active.id_for_label }}">
+            {{ form.is_active }}
+            <span>
+              <strong>Frais actif</strong>
+              <small>Disponible immediatement pour attribution aux eleves.</small>
+            </span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="school-fee-help mt-4">
+      <div>
+        <i class="bi bi-info-circle"></i>
+      </div>
+      <p>
+        Apres l'enregistrement, utilisez le bouton <strong>Modalites</strong> dans la liste pour repartir le montant en inscription et versements.
+      </p>
+    </div>
+
+    <div class="school-fee-actions">
+      <a class="btn btn-outline-secondary btn-lg" href="{% url 'paiements:scolarite_list' %}">Annuler</a>
+      <button class="btn btn-primary btn-lg" type="submit">
+        <i class="bi bi-check-circle me-1"></i>Enregistrer
+      </button>
+    </div>
+  </form>
+</section>
+
+<style>
+  .school-fee-hero {
+    align-items: center;
+    background: linear-gradient(135deg, #0f4ec9 0%, #6930a3 58%, #f58726 100%);
+    border-radius: 18px;
+    color: #fff;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    padding: 1.25rem 1.4rem;
+  }
+  .school-fee-hero h1 {
+    font-size: 1.6rem;
+    font-weight: 900;
+    margin: 0;
+  }
+  .school-fee-hero p {
+    color: rgba(255,255,255,.84);
+    margin: .25rem 0 0;
+  }
+  .school-fee-kicker {
+    color: rgba(255,255,255,.72);
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .school-fee-back {
+    color: #0f4ec9;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .school-fee-card {
+    background: #fff;
+    border: 1px solid #dbe5f2;
+    border-radius: 20px;
+    box-shadow: 0 16px 44px rgba(15, 78, 201, .08);
+    padding: 1.25rem;
+  }
+  .school-fee-card-head {
+    align-items: center;
+    border-bottom: 1px solid #e8eef7;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+  }
+  .school-fee-card-head h2 {
+    font-size: 1.15rem;
+    font-weight: 900;
+    margin: 0;
+  }
+  .school-fee-card-head p {
+    color: #6b7280;
+    margin: .2rem 0 0;
+  }
+  .school-fee-icon {
+    align-items: center;
+    background: #eef6ff;
+    border-radius: 18px;
+    color: #0f4ec9;
+    display: flex;
+    flex: 0 0 auto;
+    font-size: 1.5rem;
+    height: 58px;
+    justify-content: center;
+    width: 58px;
+  }
+  .school-fee-active-box {
+    align-items: center;
+    background: #f7fbff;
+    border: 1px solid #dbe5f2;
+    border-radius: 16px;
+    display: flex;
+    min-height: 100%;
+    padding: 1rem;
+  }
+  .school-fee-switch {
+    align-items: flex-start;
+    display: flex;
+    gap: .8rem;
+    margin: 0;
+  }
+  .school-fee-switch small {
+    color: #6b7280;
+    display: block;
+    margin-top: .15rem;
+  }
+  .school-fee-help {
+    align-items: flex-start;
+    background: #fff8ed;
+    border: 1px solid #fde0b4;
+    border-radius: 16px;
+    color: #7c4a03;
+    display: flex;
+    gap: .75rem;
+    padding: .9rem 1rem;
+  }
+  .school-fee-help p {
+    margin: 0;
+  }
+  .school-fee-actions {
+    display: flex;
+    gap: .75rem;
+    justify-content: flex-end;
+    margin-top: 1.25rem;
+  }
+  @media (max-width: 767.98px) {
+    .school-fee-hero,
+    .school-fee-card-head,
+    .school-fee-actions {
+      align-items: stretch;
+      flex-direction: column;
+    }
+    .school-fee-back,
+    .school-fee-actions .btn {
+      width: 100%;
+    }
+    .school-fee-card {
+      border-radius: 16px;
+      padding: 1rem;
+    }
+  }
+</style>
+{% endblock %}

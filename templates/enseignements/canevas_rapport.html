@@ -1,0 +1,519 @@
+{% extends "base.html" %}
+
+{% block title %}Canevas rapport trimestriel{% endblock %}
+
+{% block extra_head %}
+<style>
+  .report-shell { display: flex; flex-direction: column; gap: 16px; }
+  .report-page {
+    background: #fff;
+    border: 1px solid #d8dde6;
+    border-radius: 10px;
+    padding: 18px;
+    box-shadow: 0 2px 8px rgba(17, 24, 39, 0.06);
+    page-break-after: always;
+  }
+  .report-page:last-child { page-break-after: auto; }
+  .report-title { text-align: center; margin-bottom: 18px; }
+  .report-title h2 { margin: 0; font-size: 1.35rem; font-weight: 700; }
+  .report-title p { margin: 2px 0 0; color: #475569; }
+  .report-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .report-card {
+    border: 1px solid #d8dde6;
+    border-radius: 8px;
+    padding: 12px;
+    background: #fbfcff;
+  }
+  .report-card h4 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .report-section-title {
+    font-size: 1.02rem;
+    font-weight: 700;
+    margin: 0 0 10px;
+    text-transform: uppercase;
+  }
+  .report-subtitle {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 14px 0 8px;
+  }
+  .report-table th,
+  .report-table td {
+    font-size: 0.84rem;
+    vertical-align: middle;
+  }
+  .cover-block {
+    min-height: 78vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+  }
+  .cover-main {
+    font-size: 2rem;
+    line-height: 1.1;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .cover-meta { font-size: 1.05rem; color: #334155; }
+  .sommaire-list {
+    column-count: 2;
+    column-gap: 24px;
+    margin: 0;
+    padding-left: 18px;
+  }
+  .sommaire-list li { margin-bottom: 6px; font-size: 0.9rem; }
+  .print-toolbar { display: flex; justify-content: flex-end; }
+  .placeholder-box {
+    border: 1px dashed #94a3b8;
+    border-radius: 8px;
+    padding: 10px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.86rem;
+  }
+  @media print {
+    .no-print,
+    .app-topbar,
+    .app-sidebar,
+    footer { display: none !important; }
+    .app-main { margin: 0 !important; padding: 0 !important; }
+    .app-main .container-fluid { padding: 0 !important; }
+    .report-page {
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      margin: 0;
+      padding: 10mm 8mm;
+      min-height: 277mm;
+    }
+  }
+  @media (max-width: 992px) {
+    .report-grid { grid-template-columns: 1fr; }
+    .sommaire-list { column-count: 1; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Canevas du rapport trimestriel</h1>
+</div>
+
+<div class="card border-0 shadow-sm mb-3 no-print">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label">Année scolaire</label>
+        <select name="annee_id" class="form-select" required>
+          <option value="">---------</option>
+          {% for annee in annees %}
+            <option value="{{ annee.id }}" {% if selected_annee and selected_annee.id == annee.id %}selected{% endif %}>
+              {{ annee.libelle }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Période</label>
+        <select name="periode_id" class="form-select" required>
+          <option value="">---------</option>
+          {% for periode in periodes %}
+            <option value="{{ periode.id }}" {% if selected_periode and selected_periode.id == periode.id %}selected{% endif %}>
+              {{ periode.libelle }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <input type="hidden" name="generer" value="1">
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-primary">Générer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if generated %}
+  <div class="print-toolbar mb-3 no-print">
+    <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+      Imprimer
+    </button>
+  </div>
+
+  <div class="report-shell">
+    <section class="report-page">
+      <div class="cover-block">
+        <div class="small fw-semibold">MINISTERE DE L'EDUCATION NATIONALE - REPUBLIQUE DE COTE D'IVOIRE</div>
+        <div class="cover-main">
+          Rapport de fin<br>{{ selected_periode.libelle }}<br>du collège {{ ecole_courante.nom_reduit|default:ecole_courante.nom_ecole }}
+        </div>
+        <div class="cover-meta">Année scolaire {{ selected_annee.libelle }}</div>
+        <div class="cover-meta">DRENA : {{ ecole_courante.dren|default:"-" }}</div>
+        <div class="mt-4">
+          <div class="fw-semibold">Le Directeur des Etudes</div>
+          <div>{{ ecole_courante.directeur_des_etudes|default:"Nom et prénoms" }}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="report-page">
+      <div class="report-title">
+        <h2>Sommaire</h2>
+      </div>
+      <ol class="sommaire-list">
+        <li>Identification de l'établissement</li>
+        <li>Introduction</li>
+        <li>Chapitre I - Vie pédagogique et résultats scolaires</li>
+        <li>Chapitre II - Effectifs et pyramides</li>
+        <li>Chapitre III - Vie scolaire</li>
+        <li>Chapitre IV - Personnels</li>
+        <li>Chapitre V - Matériels</li>
+        <li>Conclusion</li>
+      </ol>
+    </section>
+
+    <section class="report-page">
+      <h3 class="report-section-title">Identification de l'établissement</h3>
+      <div class="table-responsive mb-3">
+        <table class="table table-bordered report-table mb-0">
+          <tbody>
+            <tr><th>DRENA</th><td>{{ ecole_courante.dren|default:"-" }}</td><th>Localité</th><td>{{ ecole_courante.ville|default:"-" }}</td></tr>
+            <tr><th>Nom établissement</th><td>{{ ecole_courante.nom_ecole }}</td><th>Code établissement</th><td>{{ ecole_courante.code_ecole|default:ecole_courante.code_unique }}</td></tr>
+            <tr><th>Situation géographique</th><td>{{ ecole_courante.situation_geographique|default:"-" }}</td><th>Statut</th><td>{{ ecole_courante.get_statut_ecole_display|default:"-" }}</td></tr>
+            <tr><th>Contacts</th><td>{{ ecole_courante.contacts_telephoniques|default:"-" }}</td><th>E-mail</th><td>{{ ecole_courante.email_ecole|default:"-" }}</td></tr>
+            <tr><th>Promoteur</th><td>{{ ecole_courante.sigle_ecole|default:"-" }}</td><th>Directeur des études</th><td>{{ ecole_courante.directeur_des_etudes|default:"-" }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h4 class="report-subtitle">Introduction</h4>
+      <p class="mb-0">
+        Ce rapport présente la situation pédagogique et administrative de l'établissement
+        pour la période <strong>{{ selected_periode.libelle }}</strong> de l'année scolaire
+        <strong>{{ selected_annee.libelle }}</strong>.
+      </p>
+    </section>
+
+    <section class="report-page">
+      <h3 class="report-section-title">Chapitre I - Vie pédagogique et résultats scolaires</h3>
+
+      <h4 class="report-subtitle">Synthèse générale des résultats</h4>
+      <div class="table-responsive">
+        <table class="table table-bordered report-table">
+          <thead class="table-light">
+            <tr>
+              <th>Nb classes</th>
+              <th>Effectif total</th>
+              <th>Classé</th>
+              <th>Non classé</th>
+              <th>Moy >= 10</th>
+              <th>10 > Moy >= 8.5</th>
+              <th>Moy < 8.5</th>
+              <th>Moyenne établissement</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{{ stats.nb_classes }}</td>
+              <td>{{ stats.effectif_total }}</td>
+              <td>{{ stats.effectif_classes }}</td>
+              <td>{{ stats.effectif_non_classes }}</td>
+              <td>{{ stats.nb_admis }} ({{ stats.pct_admis }}%)</td>
+              <td>{{ stats.nb_intermediaire }} ({{ stats.pct_intermediaire }}%)</td>
+              <td>{{ stats.nb_insuffisant }} ({{ stats.pct_insuffisant }}%)</td>
+              <td>{{ stats.moyenne_etablissement|floatformat:2 }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4 class="report-subtitle">Statistiques par niveau et genre</h4>
+      <div class="table-responsive">
+        <table class="table table-bordered report-table">
+          <thead class="table-light">
+            <tr>
+              <th>Niveau</th>
+              <th>Nb classes</th>
+              <th>Garçons</th>
+              <th>Filles</th>
+              <th>Total</th>
+              <th>Admis</th>
+              <th>Intermédiaire</th>
+              <th>Insuffisant</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in level_rows %}
+              <tr>
+                <td>{{ row.niveau }}</td>
+                <td>{{ row.nb_classes }}</td>
+                <td>{{ row.g }}</td>
+                <td>{{ row.f }}</td>
+                <td>{{ row.t }}</td>
+                <td>{{ row.admis }}</td>
+                <td>{{ row.intermediaire }}</td>
+                <td>{{ row.insuffisant }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="8" class="text-center text-muted">Aucune donnée.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="report-page">
+      <h3 class="report-section-title">Résultats détaillés</h3>
+
+      <h4 class="report-subtitle">Liste des majors par classe</h4>
+      <div class="table-responsive mb-3">
+        <table class="table table-bordered report-table">
+          <thead class="table-light">
+            <tr>
+              <th>Classe</th>
+              <th>Matricule</th>
+              <th>Nom et prénoms</th>
+              <th>Genre</th>
+              <th>Moy/20</th>
+              <th>Rang</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in major_rows %}
+              <tr>
+                <td>{{ row.classe }}</td>
+                <td>{{ row.matricule }}</td>
+                <td>{{ row.nom_complet }}</td>
+                <td>{{ row.genre }}</td>
+                <td>{{ row.moyenne|floatformat:2 }}</td>
+                <td>{{ row.rang }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted">Aucune donnée.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <h4 class="report-subtitle">Liste nominative des élèves et résultats</h4>
+      <div class="table-responsive">
+        <table class="table table-bordered report-table">
+          <thead class="table-light">
+            <tr>
+              <th>Matricule</th>
+              <th>Nom et prénoms</th>
+              <th>Né(e) le</th>
+              <th>Genre</th>
+              <th>Nationalité</th>
+              <th>Statut</th>
+              <th>LV2</th>
+              <th>M/20</th>
+              <th>Rang</th>
+              <th>Classe</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in eleve_rows %}
+              <tr>
+                <td>{{ row.matricule }}</td>
+                <td>{{ row.nom_complet }}</td>
+                <td>{{ row.age }}</td>
+                <td>{{ row.genre }}</td>
+                <td>{{ row.nationalite }}</td>
+                <td>{{ row.statut }}</td>
+                <td>{{ row.lv2 }}</td>
+                <td>{{ row.moyenne|floatformat:2 }}</td>
+                <td>{{ row.rang }}</td>
+                <td>{{ row.classe }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="10" class="text-center text-muted">Aucune donnée.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="report-page">
+      <h3 class="report-section-title">Chapitre II - Effectifs et pyramides</h3>
+
+      <div class="report-grid">
+        <div class="report-card">
+          <h4>Effectifs globaux</h4>
+          <p class="mb-1">Garçons : <strong>{{ stats.effectif_garcons }}</strong></p>
+          <p class="mb-1">Filles : <strong>{{ stats.effectif_filles }}</strong></p>
+          <p class="mb-0">Total : <strong>{{ stats.effectif_total }}</strong></p>
+        </div>
+        <div class="report-card">
+          <h4>Boursiers</h4>
+          <p class="mb-1">Boursiers : <strong>{{ stats.nb_boursiers }}</strong></p>
+          <p class="mb-1">Demi-boursiers : <strong>{{ stats.nb_demi_boursiers }}</strong></p>
+          <p class="mb-0">Non boursiers : <strong>{{ stats.nb_non_boursiers }}</strong></p>
+        </div>
+      </div>
+
+      <h4 class="report-subtitle">Répartition par année de naissance</h4>
+      <div class="table-responsive mb-3">
+        <table class="table table-bordered report-table">
+          <thead class="table-light">
+            <tr>
+              <th>Année</th>
+              <th>Garçons</th>
+              <th>Filles</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in birth_year_rows %}
+              <tr>
+                <td>{{ row.annee }}</td>
+                <td>{{ row.g }}</td>
+                <td>{{ row.f }}</td>
+                <td>{{ row.t }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted">Aucune donnée.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <h4 class="report-subtitle">Transferts (entrants/sortants)</h4>
+      <div class="placeholder-box">
+        A renseigner manuellement selon les mouvements administratifs (les données de transfert ne sont pas encore modélisées).
+      </div>
+    </section>
+
+    <section class="report-page">
+      <h3 class="report-section-title">Chapitre III - Vie scolaire</h3>
+
+      <div class="report-grid">
+        <div class="report-card">
+          <h4>Discipline et suivi</h4>
+          <p class="mb-1">Nombre total d'absences enregistrées : <strong>{{ stats.nb_absences }}</strong></p>
+          <p class="mb-0">Conduites avec note &lt; 10/20 : <strong>{{ stats.nb_conduites_faibles }}</strong></p>
+        </div>
+        <div class="report-card">
+          <h4>Cas sociaux</h4>
+          <p class="mb-0">Ce bloc reprend les rubriques du canevas officiel (grossesses, abandons, décès) et reste à compléter selon les données administratives disponibles.</p>
+        </div>
+      </div>
+
+      <h4 class="report-subtitle">Tableau des cas sociaux</h4>
+      <table class="table table-bordered report-table">
+        <thead class="table-light">
+          <tr>
+            <th>Période</th>
+            <th>Cas de grossesses</th>
+            <th>Abandons</th>
+            <th>Décès</th>
+            <th>Observations</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{ selected_periode.libelle }}</td>
+            <td class="text-muted">A renseigner</td>
+            <td class="text-muted">A renseigner</td>
+            <td class="text-muted">A renseigner</td>
+            <td class="text-muted">A renseigner</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="report-page">
+      <h3 class="report-section-title">Chapitre IV - Personnels</h3>
+
+      <h4 class="report-subtitle">Personnel administratif et d'encadrement</h4>
+      <table class="table table-bordered report-table mb-3">
+        <thead class="table-light">
+          <tr>
+            <th>Femmes</th>
+            <th>Hommes</th>
+            <th>Total</th>
+            <th>Observations</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{ admin_stats.femmes }}</td>
+            <td>{{ admin_stats.hommes }}</td>
+            <td>{{ admin_stats.total }}</td>
+            <td class="text-muted">Besoins à compléter</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h4 class="report-subtitle">Personnel enseignant par discipline</h4>
+      <div class="table-responsive">
+        <table class="table table-bordered report-table">
+          <thead class="table-light">
+            <tr>
+              <th>Discipline</th>
+              <th>Femmes</th>
+              <th>Hommes</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in personnel_discipline_rows %}
+              <tr>
+                <td>{{ row.discipline }}</td>
+                <td>{{ row.femmes }}</td>
+                <td>{{ row.hommes }}</td>
+                <td>{{ row.total }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted">Aucune donnée.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="report-page">
+      <h3 class="report-section-title">Chapitre V - Matériels</h3>
+      <div class="report-grid">
+        <div class="placeholder-box">
+          <strong>Infrastructures</strong><br>
+          Bâtiments administratifs, pédagogiques, installations sportives: à compléter selon le constat terrain.
+        </div>
+        <div class="placeholder-box">
+          <strong>Mobilier et équipements</strong><br>
+          Armoires, tables-bancs, ordinateurs, imprimantes, etc.: à compléter selon l'inventaire.
+        </div>
+      </div>
+
+      <h4 class="report-subtitle">Conclusion</h4>
+      <p>
+        Le présent canevas regroupe les données automatiquement disponibles dans l'application pour
+        <strong>{{ selected_periode.libelle }}</strong> - <strong>{{ selected_annee.libelle }}</strong>.
+        Les rubriques non modélisées restent prévues dans cette trame pour finalisation manuelle avant transmission.
+      </p>
+
+      <div class="mt-5 d-flex justify-content-between">
+        <div>
+          <div class="fw-semibold">Le Directeur des Etudes</div>
+          <div>{{ ecole_courante.directeur_des_etudes|default:"Nom et prénoms" }}</div>
+        </div>
+        <div class="text-end">
+          <div class="fw-semibold">Cachet de l'établissement</div>
+          <div class="text-muted">Signature</div>
+        </div>
+      </div>
+    </section>
+  </div>
+{% else %}
+  <div class="alert alert-info border">
+    Sélectionne une année scolaire et une période puis clique sur <strong>Générer</strong> pour afficher le canevas complet.
+  </div>
+{% endif %}
+{% endblock %}

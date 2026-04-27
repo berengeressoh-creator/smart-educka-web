@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Modifier paiement{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Modifier paiement #{{ paiement.id }}</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'paiements:paiement_list' %}">Retour</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="post" class="row g-3">
+      {% csrf_token %}
+      <div class="col-md-6">
+        <label class="form-label">Eleve</label>
+        <input class="form-control" value="{{ paiement.eleve.nom }} {{ paiement.eleve.prenoms }}" disabled>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Montant</label>
+        <input type="number" min="0" step="1" name="montant" class="form-control" value="{{ paiement.montant }}" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Mode</label>
+        <select name="mode" class="form-select">
+          {% for code,label in paiement.MODE_CHOICES %}
+            <option value="{{ code }}" {% if paiement.mode == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Libelle</label>
+        <input type="text" name="libelle" class="form-control" value="{{ paiement.libelle }}">
+      </div>
+      <div class="col-12">
+        <button class="btn btn-primary" type="submit">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

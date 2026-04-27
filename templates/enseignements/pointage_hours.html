@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .hours-shell {
+    background: linear-gradient(180deg, #f8fbff 0%, #eef4fb 100%);
+    border: 1px solid #d8e3ef;
+    border-radius: 24px;
+    padding: 1.25rem;
+  }
+  .hours-nav {
+    display: flex;
+    gap: .75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .hours-nav-link {
+    border: 1px solid #cdd9e6;
+    background: #fff;
+    color: #274160;
+    border-radius: 999px;
+    padding: .7rem 1rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .hours-nav-link.active {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(29, 78, 216, .18);
+  }
+  .hours-panel {
+    background: #fff;
+    border: 1px solid #dbe5ef;
+    border-radius: 22px;
+    box-shadow: 0 16px 32px rgba(15, 35, 67, .08);
+    overflow: hidden;
+  }
+  .hours-panel-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: start;
+    padding: 1rem 1.1rem .75rem;
+    border-bottom: 1px solid #edf2f7;
+  }
+  .hours-panel-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #16324f;
+  }
+  .hours-panel-subtitle {
+    margin: .25rem 0 0;
+    color: #6b7d93;
+    font-size: .92rem;
+  }
+  .hours-form {
+    padding: 1rem 1.1rem;
+  }
+  .hours-form .form-label {
+    font-weight: 700;
+    color: #274160;
+  }
+  .hours-results {
+    padding: 0 1.1rem 1.1rem;
+  }
+  .hours-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .85rem;
+    margin-bottom: 1rem;
+  }
+  .hours-stat {
+    background: linear-gradient(180deg, #f8fbff 0%, #eef5ff 100%);
+    border: 1px solid #d7e3f1;
+    border-radius: 18px;
+    padding: .9rem 1rem;
+  }
+  .hours-stat-label {
+    color: #6b7d93;
+    font-size: .8rem;
+    margin-bottom: .18rem;
+  }
+  .hours-stat-value {
+    color: #16324f;
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+  .hours-info-card {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .85rem;
+    margin-bottom: 1rem;
+  }
+  .hours-info-item {
+    background: #f9fbfd;
+    border: 1px solid #dbe5ef;
+    border-radius: 16px;
+    padding: .85rem .95rem;
+  }
+  .hours-info-label {
+    color: #6b7d93;
+    font-size: .78rem;
+    margin-bottom: .15rem;
+  }
+  .hours-info-value {
+    color: #16324f;
+    font-weight: 700;
+  }
+  .hours-table thead th {
+    background: #eff4fa;
+    color: #243d5c;
+    font-size: .86rem;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    border-bottom-width: 1px;
+  }
+  .hours-total-row td {
+    background: #f8fafc;
+    font-weight: 800;
+  }
+  @media (max-width: 991.98px) {
+    .hours-summary,
+    .hours-info-card {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 575.98px) {
+    .hours-shell {
+      padding: .85rem;
+      border-radius: 18px;
+    }
+    .hours-summary,
+    .hours-info-card {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ title }}</h1>
+      <div class="text-muted small">Ecole active : {{ ecole_active.nom_ecole|default:"-" }} | Annee scolaire : {{ annee_active.libelle|default:"-" }}</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'enseignements:pointage_list' %}"><i class="bi bi-list-ul me-1"></i>Liste des pointages</a>
+      <a class="btn btn-primary" href="{% url 'enseignements:pointage_create' %}"><i class="bi bi-plus-circle me-1"></i>Nouveau pointage</a>
+    </div>
+  </div>
+
+  <div class="hours-shell">
+    <div class="hours-nav">
+      <a class="hours-nav-link {% if active_tab == 'tous' %}active{% endif %}" href="{% url 'enseignements:pointage_hours' %}?tab=tous">
+        <i class="bi bi-people me-1"></i>Tous les enseignants
+      </a>
+      <a class="hours-nav-link {% if active_tab == 'enseignant' %}active{% endif %}" href="{% url 'enseignements:pointage_hours' %}?tab=enseignant">
+        <i class="bi bi-person-lines-fill me-1"></i>Un enseignant
+      </a>
+    </div>
+
+    {% if active_tab == 'tous' %}
+      <section class="hours-panel">
+        <div class="hours-panel-header">
+          <div>
+            <h2 class="hours-panel-title">Calcul global des heures</h2>
+            <p class="hours-panel-subtitle">Choisis une periode puis affiche la somme des heures par enseignant.</p>
+          </div>
+          <span class="badge rounded-pill text-bg-light border px-3 py-2">Synthese imprimee</span>
+        </div>
+        <div class="hours-form">
+          <form method="get" class="row g-3 align-items-end">
+            <input type="hidden" name="tab" value="tous">
+            <input type="hidden" name="show_all" value="1">
+            <div class="col-12 col-md-4">
+              <label for="{{ all_form.date_debut.id_for_label }}" class="form-label">{{ all_form.date_debut.label }}</label>
+              {{ all_form.date_debut }}
+              {% for error in all_form.date_debut.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="{{ all_form.date_fin.id_for_label }}" class="form-label">{{ all_form.date_fin.label }}</label>
+              {{ all_form.date_fin }}
+              {% for error in all_form.date_fin.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-12 col-md-4 d-flex gap-2">
+              <button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-search me-1"></i>Afficher</button>
+              {% if all_print_query %}
+                <a class="btn btn-outline-dark flex-fill" href="{% url 'enseignements:pointage_hours_print_all' %}?{{ all_print_query }}" target="_blank"><i class="bi bi-printer me-1"></i>Imprimer</a>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+
+        <div class="hours-results">
+          {% if all_rows %}
+            <div class="hours-summary">
+              <div class="hours-stat">
+                <div class="hours-stat-label">Enseignants trouves</div>
+                <div class="hours-stat-value">{{ all_rows|length }}</div>
+              </div>
+              <div class="hours-stat">
+                <div class="hours-stat-label">Periode</div>
+                <div class="hours-stat-value">{{ all_form.cleaned_data.date_debut|date:"d/m/Y" }} - {{ all_form.cleaned_data.date_fin|date:"d/m/Y" }}</div>
+              </div>
+              <div class="hours-stat">
+                <div class="hours-stat-label">Heures cumulees</div>
+                <div class="hours-stat-value">{{ all_total|floatformat:2 }} H</div>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table align-middle hours-table">
+                <thead>
+                  <tr>
+                    <th style="width:72px;">#</th>
+                    <th>Nom et prenoms</th>
+                    <th>Matiere</th>
+                    <th class="text-end">Heures</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in all_rows %}
+                    <tr>
+                      <td>{{ forloop.counter }}</td>
+                      <td class="fw-semibold">{{ row.enseignant }}</td>
+                      <td>{{ row.matiere }}</td>
+                      <td class="text-end fw-semibold">{{ row.total_heures|floatformat:2 }} H</td>
+                    </tr>
+                  {% endfor %}
+                  <tr class="hours-total-row">
+                    <td colspan="3">TOTAL</td>
+                    <td class="text-end">{{ all_total|floatformat:2 }} H</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          {% elif all_form.is_bound %}
+            <div class="alert alert-warning mb-0">Aucun pointage trouve sur la periode selectionnee.</div>
+          {% else %}
+            <div class="alert alert-light border mb-0">Choisis une date de debut et une date de fin, puis clique sur <strong>Afficher</strong>.</div>
+          {% endif %}
+        </div>
+      </section>
+    {% else %}
+      <section class="hours-panel">
+        <div class="hours-panel-header">
+          <div>
+            <h2 class="hours-panel-title">Historique detaille d'un enseignant</h2>
+            <p class="hours-panel-subtitle">Filtre par periode et par enseignant pour voir les lignes de pointage et le total.</p>
+          </div>
+          <span class="badge rounded-pill text-bg-light border px-3 py-2">Fiche individuelle</span>
+        </div>
+        <div class="hours-form">
+          <form method="get" class="row g-3 align-items-end">
+            <input type="hidden" name="tab" value="enseignant">
+            <input type="hidden" name="show_teacher" value="1">
+            <div class="col-12 col-md-3">
+              <label for="{{ teacher_form.date_debut.id_for_label }}" class="form-label">{{ teacher_form.date_debut.label }}</label>
+              {{ teacher_form.date_debut }}
+              {% for error in teacher_form.date_debut.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-12 col-md-3">
+              <label for="{{ teacher_form.date_fin.id_for_label }}" class="form-label">{{ teacher_form.date_fin.label }}</label>
+              {{ teacher_form.date_fin }}
+              {% for error in teacher_form.date_fin.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="{{ teacher_form.enseignant.id_for_label }}" class="form-label">{{ teacher_form.enseignant.label }}</label>
+              {{ teacher_form.enseignant }}
+              {% for error in teacher_form.enseignant.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-2">
+              <button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-search me-1"></i>Afficher</button>
+              {% if teacher_print_query %}
+                <a class="btn btn-outline-dark flex-fill" href="{% url 'enseignements:pointage_hours_print_teacher' %}?{{ teacher_print_query }}" target="_blank"><i class="bi bi-printer me-1"></i>Imprimer</a>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+
+        <div class="hours-results">
+          {% if selected_enseignant %}
+            <div class="hours-info-card">
+              <div class="hours-info-item">
+                <div class="hours-info-label">Matricule</div>
+                <div class="hours-info-value">{{ selected_enseignant.matricule_ens|default:"-" }}</div>
+              </div>
+              <div class="hours-info-item">
+                <div class="hours-info-label">Enseignant</div>
+                <div class="hours-info-value">{{ selected_enseignant }}</div>
+              </div>
+              <div class="hours-info-item">
+                <div class="hours-info-label">Matiere</div>
+                <div class="hours-info-value">{% if selected_enseignant.matiere %}{{ selected_enseignant.matiere.libelle_matiere }}{% else %}{{ selected_enseignant.libelle_matiere|default:"-" }}{% endif %}</div>
+              </div>
+              <div class="hours-info-item">
+                <div class="hours-info-label">Type prof</div>
+                <div class="hours-info-value">{{ selected_enseignant.type_prof_en_texte|default:"-" }}</div>
+              </div>
+            </div>
+          {% endif %}
+
+          {% if teacher_rows %}
+            <div class="hours-summary">
+              <div class="hours-stat">
+                <div class="hours-stat-label">Pointages trouves</div>
+                <div class="hours-stat-value">{{ teacher_rows|length }}</div>
+              </div>
+              <div class="hours-stat">
+                <div class="hours-stat-label">Periode</div>
+                <div class="hours-stat-value">{{ teacher_form.cleaned_data.date_debut|date:"d/m/Y" }} - {{ teacher_form.cleaned_data.date_fin|date:"d/m/Y" }}</div>
+              </div>
+              <div class="hours-stat">
+                <div class="hours-stat-label">Total heures</div>
+                <div class="hours-stat-value">{{ teacher_total|floatformat:2 }} H</div>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table align-middle hours-table">
+                <thead>
+                  <tr>
+                    <th style="width:72px;">#</th>
+                    <th>Mois</th>
+                    <th>Date debut</th>
+                    <th>Date fin</th>
+                    <th class="text-end">Heures</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in teacher_rows %}
+                    <tr>
+                      <td>{{ forloop.counter }}</td>
+                      <td>{{ row.mois_pointage }}</td>
+                      <td>{{ row.date_debut|date:"d/m/Y" }}</td>
+                      <td>{{ row.date_fin|date:"d/m/Y" }}</td>
+                      <td class="text-end fw-semibold">{{ row.nbre_heure|floatformat:2 }} H</td>
+                    </tr>
+                  {% endfor %}
+                  <tr class="hours-total-row">
+                    <td colspan="4">TOTAL</td>
+                    <td class="text-end">{{ teacher_total|floatformat:2 }} H</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          {% elif teacher_form.is_bound %}
+            <div class="alert alert-warning mb-0">Aucun pointage trouve pour cet enseignant sur la periode selectionnee.</div>
+          {% else %}
+            <div class="alert alert-light border mb-0">Choisis une periode et un enseignant, puis clique sur <strong>Afficher</strong>.</div>
+          {% endif %}
+        </div>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

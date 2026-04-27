@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}Planning des cours{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Planning des cours</h1>
+  <form method="post" class="d-inline" id="form-init">
+    {% csrf_token %}
+    {% if selected_classe %}
+      <input type="hidden" name="classe" value="{{ selected_classe.id }}">
+    {% endif %}
+    <input type="hidden" name="action" value="initialiser">
+    <button type="submit" class="btn btn-outline-danger">Initialiser</button>
+  </form>
+</div>
+
+<div id="planning-feedback" class="alert alert-danger d-none" role="alert"></div>
+
+<div class="row g-3">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Classe</div>
+      <div class="card-body">
+        <form method="get">
+          <label class="form-label" for="id_classe">Classe</label>
+          <select class="form-select" name="classe" id="id_classe" onchange="this.form.submit()">
+            <option value="">---------</option>
+            {% for c in classes %}
+              <option value="{{ c.id }}" {% if selected_classe and c.id == selected_classe.id %}selected{% endif %}>{{ c.libelle }}</option>
+            {% endfor %}
+          </select>
+        </form>
+        {% if selected_classe %}
+          <div class="small text-muted mt-3">
+            <div><strong>Niveau:</strong> {{ selected_classe.niveau.libelle }}</div>
+            <div><strong>Annee:</strong> {{ selected_classe.annee_scolaire.libelle }}</div>
+          </div>
+          <a
+            class="btn btn-primary w-100 mt-3"
+            href="{% url 'enseignements:planning_cours_print' %}?classe={{ selected_classe.id }}"
+            target="_blank"
+          >
+            Imprimer emploi du temps
+          </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header">Planning</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped table-hover mb-0">
+            <thead class="table-dark">
+              <tr>
+                <th>Classe</th>
+                <th>Jour</th>
+                <th>Heure</th>
+                <th>Matiere</th>
+                <th>Professeur</th>
+                <th>Salle</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if selected_classe and cours_classe %}
+                {% for c in cours_classe %}
+                  <tr data-cours-id="{{ c.id }}">
+                    <td>{{ c.classe_de_cour.libelle }}</td>
+                    <td>{{ c.jour.jour }}</td>
+                    <td>{{ c.plage_horaire.plage_horaire }}</td>
+                    <td>
+                      <select name="matiere_id" class="form-select form-select-sm slot-select">
+                        <option value="">---------</option>
+                        {% for m in matieres %}
+                          <option value="{{ m.id }}" {% if c.matiere_id == m.id %}selected{% endif %}>{{ m.libelle_matiere }}</option>
+                        {% endfor %}
+                      </select>
+                    </td>
+                    <td>
+                      <select name="enseignant_id" class="form-select form-select-sm slot-select">
+                        <option value="">---------</option>
+                        {% for p in enseignants %}
+                          <option value="{{ p.id }}" {% if c.enseignant_id == p.id %}selected{% endif %}>
+                            {{ p.nom_ens }} {{ p.prenom_ens }}{% if p.matiere %} - {{ p.matiere.libelle_matiere }}{% endif %}
+                          </option>
+                        {% endfor %}
+                      </select>
+                    </td>
+                    <td>
+                      <select name="salle_id" class="form-select form-select-sm slot-select">
+                        <option value="">---------</option>
+                        {% for s in salles %}
+                          <option value="{{ s.id }}" {% if c.salle_de_cour_id == s.id %}selected{% endif %}>{{ s.libelle }}</option>
+                        {% endfor %}
+                      </select>
+                    </td>
+                  </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="6" class="text-center text-muted py-3">Selectionne une classe pour afficher le planning.</td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Apercu de l'emploi du temps</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Plage Horaire</th>
+                {% for j in jours %}
+                  <th>{{ j.jour }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% if selected_classe and plages %}
+                {% for row in edt_rows %}
+                  <tr>
+                    <th>{{ row.plage.plage_horaire }}</th>
+                    {% for c in row.cells %}
+                      <td>
+                        {% if c %}
+                          {% if c.matiere %}{{ c.matiere.libelle_matiere }}{% else %}-{% endif %}
+                          {% if c.enseignant %} ({{ c.enseignant.nom_ens }}){% endif %}
+                        {% else %}
+                          -
+                        {% endif %}
+                      </td>
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td class="text-center text-muted py-3" colspan="20">Selectionne une classe pour voir l'apercu.</td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const form = document.getElementById("form-init");
+    if (!form) return;
+    form.addEventListener("submit", function (e) {
+      if (!window.confirm("Voulez vous reinitialiser les emplois du temps ?")) {
+        e.preventDefault();
+        return;
+      }
+      if (!window.confirm("Attention seuls les emplois du temps de l'annee active seront effaces, souhaitez vous continuer ?")) {
+        e.preventDefault();
+      }
+    });
+  })();
+
+  (function () {
+    const csrfToken = "{{ csrf_token }}";
+    const classeId = "{{ selected_classe.id|default:'' }}";
+    const selects = document.querySelectorAll(".slot-select");
+    const feedback = document.getElementById("planning-feedback");
+    if (!selects.length || !classeId) return;
+
+    function showFeedback(message) {
+      if (!feedback) return;
+      feedback.textContent = message || "Affectation invalide.";
+      feedback.classList.remove("d-none");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function clearFeedback() {
+      if (!feedback) return;
+      feedback.textContent = "";
+      feedback.classList.add("d-none");
+    }
+
+    async function saveRow(row, changedSelect) {
+      const coursId = row.dataset.coursId;
+      const matiere = row.querySelector('select[name="matiere_id"]').value;
+      const enseignant = row.querySelector('select[name="enseignant_id"]').value;
+      const salle = row.querySelector('select[name="salle_id"]').value;
+
+      const data = new URLSearchParams();
+      data.set("action", "update_slot");
+      data.set("classe", classeId);
+      data.set("cours_id", coursId);
+      data.set("matiere_id", matiere);
+      data.set("enseignant_id", enseignant);
+      data.set("salle_id", salle);
+
+      clearFeedback();
+      row.classList.add("table-warning");
+      try {
+        const resp = await fetch(window.location.pathname + window.location.search, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+            "X-CSRFToken": csrfToken,
+            "X-Requested-With": "XMLHttpRequest",
+          },
+          body: data.toString(),
+        });
+        if (resp.ok) {
+          row.classList.remove("table-warning");
+          row.classList.add("table-success");
+          if (changedSelect) {
+            changedSelect.dataset.previousValue = changedSelect.value;
+          }
+          setTimeout(() => row.classList.remove("table-success"), 500);
+        } else {
+          let errorMessage = "Affectation invalide.";
+          try {
+            const payload = await resp.json();
+            errorMessage = payload.error || errorMessage;
+          } catch (e) {
+            errorMessage = "Affectation invalide.";
+          }
+          row.classList.remove("table-warning");
+          row.classList.add("table-danger");
+          if (changedSelect) {
+            changedSelect.value = "";
+            changedSelect.dataset.previousValue = "";
+          }
+          showFeedback(errorMessage);
+          setTimeout(() => row.classList.remove("table-danger"), 1000);
+        }
+      } catch (e) {
+        row.classList.remove("table-warning");
+        row.classList.add("table-danger");
+        if (changedSelect) {
+          changedSelect.value = "";
+          changedSelect.dataset.previousValue = "";
+        }
+        showFeedback("Une erreur est survenue pendant l'enregistrement du creneau.");
+        setTimeout(() => row.classList.remove("table-danger"), 1000);
+      }
+    }
+
+    selects.forEach((s) => {
+      s.dataset.previousValue = s.value;
+      s.addEventListener("change", function () {
+        const row = this.closest("tr");
+        if (row) saveRow(row, this);
+      });
+    });
+  })();
+</script>
+{% endblock %}

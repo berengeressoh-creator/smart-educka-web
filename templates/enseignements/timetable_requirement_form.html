@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">{{ title }}</h1>
+  <a class="btn btn-outline-secondary" href="{% url list_url %}">Liste des besoins</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save_requirement">
+          {{ form.as_p }}
+          <button type="submit" class="btn btn-primary w-100">Enregistrer et continuer</button>
+        </form>
+      </div>
+    </div>
+
+    {% if mode == "niveau" %}
+      <div class="card border-0 shadow-sm mt-3">
+        <div class="card-body">
+          <h2 class="h6 mb-3">Importer depuis le programme officiel</h2>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="load_official">
+            {{ load_form.annee_scolaire.label_tag }}
+            {{ load_form.annee_scolaire }}
+            {% if load_form.annee_scolaire.errors %}<div class="text-danger small mt-1">{{ load_form.annee_scolaire.errors }}</div>{% endif %}
+
+            <div class="mt-3">
+              {{ load_form.niveau.label_tag }}
+              {{ load_form.niveau }}
+              {% if load_form.niveau.errors %}<div class="text-danger small mt-1">{{ load_form.niveau.errors }}</div>{% endif %}
+            </div>
+
+            {% if official_series_choices %}
+              <div class="mt-3">
+                <label class="form-label" for="id_official_serie">Serie officielle</label>
+                <select class="form-select" id="id_official_serie" name="official_serie">
+                  <option value="">Selectionner une serie</option>
+                  {% for serie in official_series_choices %}
+                    <option value="{{ serie }}" {% if selected_official_serie == serie %}selected{% endif %}>{{ serie }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            {% endif %}
+
+            <div class="form-check mt-3">
+              {{ load_form.overwrite_existing }}
+              <label class="form-check-label" for="{{ load_form.overwrite_existing.id_for_label }}">
+                {{ load_form.overwrite_existing.label }}
+              </label>
+            </div>
+            <div class="form-check mt-2">
+              {{ load_form.update_missing_only }}
+              <label class="form-check-label" for="{{ load_form.update_missing_only.id_for_label }}">
+                {{ load_form.update_missing_only.label }}
+              </label>
+            </div>
+            {% if load_form.update_missing_only.errors %}<div class="text-danger small mt-1">{{ load_form.update_missing_only.errors }}</div>{% endif %}
+
+            <button type="submit" class="btn btn-outline-primary w-100 mt-3">
+              Charger les horaires officiels du niveau
+            </button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Ajouts recents</h2>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                {% if mode == "classe" %}
+                  <th>Classe</th>
+                {% else %}
+                  <th>Niveau</th>
+                {% endif %}
+                <th>Matiere</th>
+                <th>Annee</th>
+                <th class="text-center">Heures</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in recent_items %}
+                <tr>
+                  {% if mode == "classe" %}
+                    <td>{{ item.classe.libelle }}</td>
+                  {% else %}
+                    <td>{{ item.niveau.libelle }}</td>
+                  {% endif %}
+                  <td>{{ item.matiere.libelle_matiere }}</td>
+                  <td>{{ item.annee_scolaire.libelle }}</td>
+                  <td class="text-center">{{ item.nombre_heures }}</td>
+                  <td class="text-end">
+                    {% if mode == "classe" %}
+                      <a class="btn btn-sm btn-outline-secondary" href="{% url 'enseignements:timetable_requirement_class_update' item.pk %}">Modifier</a>
+                    {% else %}
+                      <a class="btn btn-sm btn-outline-secondary" href="{% url 'enseignements:timetable_requirement_update' item.pk %}">Modifier</a>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Aucun ajout pour le moment.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

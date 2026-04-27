@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Periodes{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">{% if mode == "edit" %}Modifier une periode{% else %}Ajouter une periode{% endif %}</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'classes:periode_list' %}">Voir liste</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.libelle.id_for_label }}">Libelle periode</label>
+            {{ form.libelle }}
+            {% for error in form.libelle.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.ordre.id_for_label }}">Ordre</label>
+            {{ form.ordre }}
+            {% for error in form.ordre.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2">
+              {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{% if mode == "edit" %}Mettre a jour{% else %}Enregistrer{% endif %}</button>
+            <a class="btn btn-outline-secondary" href="{% url 'classes:periode_create' %}">Nouveau</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-striped table-hover mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 80px;">ID</th>
+                <th>Libelle periode</th>
+                <th>Ordre</th>
+                <th class="text-end" style="width: 240px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in periodes %}
+                <tr {% if periode_courante_id and p.id == periode_courante_id %}class="table-primary-subtle"{% endif %}>
+                  <td>{{ p.id }}</td>
+                  <td>{{ p.libelle }}</td>
+                  <td>{{ p.ordre }}</td>
+                  <td class="text-end">
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'classes:periode_update' p.pk %}">Modifier</a>
+                    <a class="btn btn-sm btn-outline-danger" href="{% url 'classes:periode_delete' p.pk %}">Supprimer</a>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-3">Aucune periode</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

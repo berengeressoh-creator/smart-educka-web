@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Fiche Messages aux parents{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Fiche Messages aux parents</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'paiements:messages_a_envoyer_list' %}">Voir file SMS</a>
+    <a class="btn btn-outline-secondary" href="{% url 'paiements:paiement_list' %}">Annuler</a>
+  </div>
+</div>
+
+<form method="post">
+  {% csrf_token %}
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Par Classe</label>
+            <select name="classe" class="form-select" id="id_classe">
+              <option value="">Toutes</option>
+              {% for c in classes %}
+                <option value="{{ c.id }}" {% if classe_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.libelle }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Par Niveau</label>
+            <select name="niveau" class="form-select" id="id_niveau">
+              <option value="">Tous</option>
+              {% for n in niveaux %}
+                <option value="{{ n.id }}" {% if niveau_id == n.id|stringformat:"s" %}selected{% endif %}>{{ n.libelle }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <a class="btn btn-outline-primary w-100" href="{% url 'paiements:messages_compose_parents' %}">Tous les eleves</a>
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-body">
+          <label class="form-label fw-semibold">Date</label>
+          <input type="date" name="date_message" class="form-control" required value="{{ today }}">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label fw-semibold mb-0">Message</label>
+            <small class="text-muted"><span id="charCount">0</span>/160</small>
+          </div>
+          <textarea
+            id="id_message"
+            name="message"
+            class="form-control"
+            rows="10"
+            maxlength="160"
+            placeholder="Saisie obligatoire"
+            required
+          ></textarea>
+          <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-primary" type="submit">Valider</button>
+            <a class="btn btn-outline-secondary" href="{% url 'paiements:paiement_list' %}">Annuler</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th style="width:60px;">
+                  <input type="checkbox" id="checkAll">
+                </th>
+                <th>Matricule</th>
+                <th>Nom et Prénoms</th>
+                <th>Classe</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for e in eleves %}
+                <tr>
+                  <td><input type="checkbox" class="row-check" name="selected_ids" value="{{ e.id }}"></td>
+                  <td>{{ e.matricule }}</td>
+                  <td>{{ e.nom }} {{ e.prenoms }}</td>
+                  <td>{% if e.classe %}{{ e.classe.libelle }}{% else %}-{% endif %}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-3">Aucun élève</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const message = document.getElementById("id_message");
+    const count = document.getElementById("charCount");
+    const checkAll = document.getElementById("checkAll");
+    const classe = document.getElementById("id_classe");
+    const niveau = document.getElementById("id_niveau");
+    const draftKey = "smart_educka_message_parent_draft";
+
+    function refreshCount() {
+      count.textContent = message.value.length.toString();
+    }
+    const savedDraft = localStorage.getItem(draftKey);
+    if (savedDraft && !message.value) {
+      message.value = savedDraft;
+    }
+    message.addEventListener("input", function () {
+      localStorage.setItem(draftKey, message.value);
+      refreshCount();
+    });
+    refreshCount();
+
+    if (checkAll) {
+      checkAll.addEventListener("change", function () {
+        document.querySelectorAll(".row-check").forEach((cb) => (cb.checked = checkAll.checked));
+      });
+    }
+
+    function submitFilters() {
+      const params = new URLSearchParams();
+      if (classe.value) params.set("classe", classe.value);
+      if (niveau.value) params.set("niveau", niveau.value);
+      window.location = `${window.location.pathname}?${params.toString()}`;
+    }
+    classe.addEventListener("change", submitFilters);
+    niveau.addEventListener("change", submitFilters);
+  })();
+</script>
+{% endblock %}

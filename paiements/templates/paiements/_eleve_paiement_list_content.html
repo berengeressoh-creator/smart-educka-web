@@ -1,0 +1,80 @@
+<div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light">
+      <tr>
+        <th>Photo</th>
+        <th>Matricule</th>
+        <th>Nom complet</th>
+        <th>Classe</th>
+        <th>Telephone</th>
+        <th>Frais scolaire</th>
+        <th class="text-end">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for eleve in page_obj %}
+        <tr>
+          <td width="70">
+            {% if eleve.photo %}
+              <img src="{{ eleve.photo.url }}" class="rounded-circle shadow-sm" width="45" height="45" style="object-fit: cover;">
+            {% else %}
+              <div class="rounded-circle bg-light d-flex justify-content-center align-items-center" style="width:45px;height:45px;">
+                <i class="bi bi-person text-muted"></i>
+              </div>
+            {% endif %}
+          </td>
+          <td class="fw-semibold text-primary">{{ eleve.matricule }}</td>
+          <td>{{ eleve.nom }} {{ eleve.prenoms }}</td>
+          <td>{{ eleve.classe|default:"-" }}</td>
+          <td>{{ eleve.telephone1|default:"-" }}</td>
+          <td>
+            {% if eleve.has_frais %}
+              <span class="badge bg-success-subtle text-success-emphasis">
+                Defini{% if eleve.frais_scolarite_libelle %}: {{ eleve.frais_scolarite_libelle }}{% endif %}
+              </span>
+            {% else %}
+              <span class="badge bg-warning-subtle text-warning-emphasis">Non defini</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            {% if eleve.has_frais %}
+              <a href="{% url 'paiements:paiement_create_eleve' eleve.id %}" class="btn btn-sm btn-success shadow-sm">
+                <i class="bi bi-cash-coin me-1"></i>Nouveau paiement
+              </a>
+            {% else %}
+              <a href="{% url 'paiements:frais_create' %}?eleve={{ eleve.id }}" class="btn btn-sm btn-warning shadow-sm">
+                <i class="bi bi-receipt me-1"></i>Attribuer frais
+              </a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">Aucun eleve trouve.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<nav class="mt-3">
+  <ul class="pagination mb-0">
+    {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link ajax-page" href="?search={{ search_query|urlencode }}&page={{ page_obj.previous_page_number }}">Precedent</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Precedent</span></li>
+    {% endif %}
+
+    <li class="page-item disabled">
+      <span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    </li>
+
+    {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link ajax-page" href="?search={{ search_query|urlencode }}&page={{ page_obj.next_page_number }}">Suivant</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Suivant</span></li>
+    {% endif %}
+  </ul>
+</nav>

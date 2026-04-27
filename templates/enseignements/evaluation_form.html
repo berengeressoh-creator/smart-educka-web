@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <h1 class="h5 mb-3">{{ title }}</h1>
+    <form method="post">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="alert alert-danger">
+        {% for error in form.non_field_errors %}
+        <div>{{ error }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.libelle_evaluation.id_for_label }}">Libelle evaluation</label>
+          {{ form.libelle_evaluation }}
+          {% for error in form.libelle_evaluation.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="{{ form.type_evaluation.id_for_label }}">Type evaluation</label>
+          {{ form.type_evaluation }}
+          {% for error in form.type_evaluation.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="{{ form.date_evaluation.id_for_label }}">Date evaluation</label>
+          {{ form.date_evaluation }}
+          {% for error in form.date_evaluation.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label" for="{{ form.annee_scolaire.id_for_label }}">Annee scolaire</label>
+          {{ form.annee_scolaire }}
+          {% for error in form.annee_scolaire.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="{{ form.periode.id_for_label }}">Periode</label>
+          {{ form.periode }}
+          {% for error in form.periode.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-2">
+          <label class="form-label" for="{{ form.coef_evaluation.id_for_label }}">Coeff</label>
+          {{ form.coef_evaluation }}
+          {% for error in form.coef_evaluation.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-2">
+          <label class="form-label" for="{{ form.bareme.id_for_label }}">Bareme</label>
+          {{ form.bareme }}
+          {% for error in form.bareme.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label" for="{{ form.classe_de_cour.id_for_label }}">Classe</label>
+          {{ form.classe_de_cour }}
+          {% for error in form.classe_de_cour.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="{{ form.soumatiere.id_for_label }}">Soumatiere</label>
+          {{ form.soumatiere }}
+          {% for error in form.soumatiere.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="{{ form.professeur.id_for_label }}">Professeur</label>
+          {{ form.professeur }}
+          {% for error in form.professeur.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+        <a href="{% url 'enseignements:evaluation_list' %}" class="btn btn-outline-secondary">Retour</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const classeSelect = document.getElementById("id_classe_de_cour");
+    const soumatiereSelect = document.getElementById("id_soumatiere");
+    const professeurSelect = document.getElementById("id_professeur");
+    const optionsUrl = "{% url 'enseignements:evaluation_form_options' %}";
+
+    if (!classeSelect || !soumatiereSelect || !professeurSelect) return;
+
+    function fillSelect(select, items, selectedValue) {
+      const keepValue = selectedValue !== undefined ? String(selectedValue || "") : String(select.value || "");
+      select.innerHTML = "";
+      const emptyOpt = document.createElement("option");
+      emptyOpt.value = "";
+      emptyOpt.textContent = "---------";
+      select.appendChild(emptyOpt);
+
+      items.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item.id;
+        opt.textContent = item.libelle;
+        if (String(item.id) === keepValue) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    async function loadOptions({keepSoumatiere = true, keepProf = true} = {}) {
+      const classeId = classeSelect.value || "";
+      const soumatiereId = soumatiereSelect.value || "";
+      const qs = new URLSearchParams({classe_id: classeId, soumatiere_id: soumatiereId});
+      const response = await fetch(`${optionsUrl}?${qs.toString()}`, {headers: {"X-Requested-With": "XMLHttpRequest"}});
+      if (!response.ok) return;
+      const data = await response.json();
+      fillSelect(soumatiereSelect, data.soumatieres || [], keepSoumatiere ? soumatiereId : "");
+      fillSelect(professeurSelect, data.professeurs || [], keepProf ? professeurSelect.value : "");
+    }
+
+    classeSelect.addEventListener("change", async () => {
+      fillSelect(soumatiereSelect, [], "");
+      fillSelect(professeurSelect, [], "");
+      await loadOptions({keepSoumatiere: false, keepProf: false});
+    });
+
+    soumatiereSelect.addEventListener("change", async () => {
+      await loadOptions({keepSoumatiere: true, keepProf: false});
+    });
+
+    loadOptions({keepSoumatiere: true, keepProf: true});
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h4 mb-1">{{ title }}</h1>
+      <div class="text-muted small">Ecole active : {{ ecole_active.nom_ecole|default:"-" }} | Annee scolaire : {{ annee_active.libelle|default:"-" }}</div>
+    </div>
+    <div class="d-flex gap-2">
+      {% if back_url %}<a class="btn btn-outline-secondary" href="{{ back_url }}">{{ back_label|default:"Retour" }}</a>{% endif %}
+      <a class="btn btn-primary" href="{{ add_url }}"><i class="bi bi-plus-circle me-1"></i>Ajouter</a>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            {% for header in headers %}<th>{{ header }}</th>{% endfor %}
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              {% for column in row.columns %}<td>{{ column }}</td>{% endfor %}
+              <td class="text-end">
+                <a class="btn btn-sm btn-outline-primary" href="{{ row.edit_url }}">Modifier</a>
+                <a class="btn btn-sm btn-outline-danger" href="{{ row.delete_url }}">Supprimer</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="{{ headers|length|add:1 }}" class="text-center text-muted py-4">Aucune donnee disponible.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "enseignements/_pagination.html" %}
+  </div>
+</div>
+{% endblock %}

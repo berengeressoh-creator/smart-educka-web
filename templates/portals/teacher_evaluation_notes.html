@@ -1,0 +1,58 @@
+{% extends "portal_base.html" %}
+
+{% block title %}{{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="portal-section mb-4">
+  <div class="portal-section-head">
+    <div>
+      <h2 class="portal-section-title">{{ evaluation.libelle_evaluation }}</h2>
+      <p class="portal-section-subtitle">{{ evaluation.classe_de_cour.libelle }} - {{ evaluation.soumatiere.libelle_soumatiere }} - {{ evaluation.periode.libelle }}</p>
+    </div>
+    <div class="text-end">
+      <div class="fw-semibold">Bareme: {{ evaluation.bareme }}</div>
+      <div class="text-muted small">{{ notes_count }} note{{ notes_count|pluralize }} deja saisie{{ notes_count|pluralize }}</div>
+    </div>
+  </div>
+  <div class="portal-section-body">
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <span class="badge rounded-pill text-bg-light">Type: {{ evaluation.get_type_evaluation_display }}</span>
+      <span class="badge rounded-pill text-bg-light">Date: {{ evaluation.date_evaluation|date:"d/m/Y" }}</span>
+      <span class="badge rounded-pill text-bg-light">Coefficient: {{ evaluation.coef_evaluation }}</span>
+    </div>
+
+    <form method="post" data-offline-entity="GRADE" data-evaluation-id="{{ evaluation.id }}">
+      {% csrf_token %}
+      <div class="table-responsive">
+        <table class="table portal-table">
+          <thead>
+            <tr>
+              <th>Matricule</th>
+              <th>Eleve</th>
+              <th class="text-end">Note / {{ evaluation.bareme }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td>{{ row.eleve.matricule }}</td>
+                <td>{{ row.eleve.nom }} {{ row.eleve.prenoms }}</td>
+                <td class="text-end" style="max-width: 180px;">
+                  <input type="number" step="0.01" min="0" max="{{ evaluation.bareme }}" name="note_{{ row.eleve.id }}" value="{{ row.note }}" class="form-control text-end">
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-center text-muted py-4">Aucun eleve n'est disponible dans cette classe.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mt-3 gap-3">
+        <a href="{% url 'teacher_evaluations' %}" class="btn btn-outline-secondary">Retour aux evaluations</a>
+        <button type="submit" class="btn btn-primary">Enregistrer les notes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,201 @@
+{% extends "portal_base.html" %}
+
+{% block title %}{{ portal_title }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-4">
+    <div class="portal-section">
+      <div class="portal-section-head">
+        <div>
+          <h2 class="portal-section-title">{% if editing %}Modifier l'evaluation{% else %}Nouvelle evaluation{% endif %}</h2>
+          <p class="portal-section-subtitle">Le professeur, l'ecole et l'annee active sont imposes automatiquement.</p>
+        </div>
+      </div>
+      <div class="portal-section-body">
+        <form method="post" class="row g-3" data-offline-entity="EVALUATION">
+          {% csrf_token %}
+          {% if evaluation_courante_id %}<input type="hidden" name="evaluation_id" value="{{ evaluation_courante_id }}">{% endif %}
+          {{ form.professeur }}
+          {{ form.annee_scolaire }}
+          {% if form.non_field_errors %}
+            <div class="col-12">
+              <div class="alert alert-danger mb-0">
+                {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+              </div>
+            </div>
+          {% endif %}
+          <div class="col-12">
+            <label class="form-label fw-semibold">{{ form.libelle_evaluation.label }}</label>
+            {{ form.libelle_evaluation }}
+            {% for error in form.libelle_evaluation.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">{{ form.type_evaluation.label }}</label>
+            {{ form.type_evaluation }}
+            {% for error in form.type_evaluation.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">{{ form.date_evaluation.label }}</label>
+            {{ form.date_evaluation }}
+            {% for error in form.date_evaluation.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">{{ form.classe_de_cour.label }}</label>
+            {{ form.classe_de_cour }}
+            {% for error in form.classe_de_cour.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">{{ form.soumatiere.label }}</label>
+            {{ form.soumatiere }}
+            {% for error in form.soumatiere.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">{{ form.periode.label }}</label>
+            {{ form.periode }}
+            {% for error in form.periode.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">{{ form.coef_evaluation.label }}</label>
+            {{ form.coef_evaluation }}
+            {% for error in form.coef_evaluation.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">{{ form.bareme.label }}</label>
+            {{ form.bareme }}
+            {% for error in form.bareme.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-12 d-flex gap-2 justify-content-end">
+            {% if editing %}
+              <a href="{% url 'teacher_evaluations' %}" class="btn btn-outline-secondary">Annuler</a>
+            {% endif %}
+            <button type="submit" class="btn btn-primary">{% if editing %}Mettre a jour{% else %}Enregistrer{% endif %}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-8">
+    <div class="portal-section mb-4">
+      <div class="portal-section-head">
+        <div>
+          <h2 class="portal-section-title">Filtrer les evaluations</h2>
+          <p class="portal-section-subtitle">Les resultats sont limites a vos classes, matieres et periodes.</p>
+        </div>
+      </div>
+      <div class="portal-section-body">
+        <form method="get" class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Classe</label>
+            <select name="classe" class="form-select">
+              <option value="">Toutes les classes</option>
+              {% for classe in classes %}
+                <option value="{{ classe.id }}" {% if selected_filters.classe == classe.id|stringformat:"s" %}selected{% endif %}>{{ classe.libelle }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Sous-matiere</label>
+            <select name="soumatiere" class="form-select">
+              <option value="">Toutes les sous-matieres</option>
+              {% for soumatiere in soumatieres %}
+                <option value="{{ soumatiere.id }}" {% if selected_filters.soumatiere == soumatiere.id|stringformat:"s" %}selected{% endif %}>{{ soumatiere.libelle_soumatiere }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Periode</label>
+            <select name="periode" class="form-select">
+              <option value="">Toutes les periodes</option>
+              {% for periode in periodes %}
+                <option value="{{ periode.id }}" {% if selected_filters.periode == periode.id|stringformat:"s" %}selected{% endif %}>{{ periode.libelle }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Date</label>
+            <input type="date" name="date" value="{{ selected_filters.date }}" class="form-control">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label fw-semibold">Libelle</label>
+            <input type="text" name="q" value="{{ selected_filters.q }}" class="form-control" placeholder="Ex: Devoir 1">
+          </div>
+          <div class="col-md-3 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">Filtrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="portal-section">
+      <div class="portal-section-head">
+        <div>
+          <h2 class="portal-section-title">Evaluations enregistrees</h2>
+          <p class="portal-section-subtitle">{{ page_obj.paginator.count }} evaluation{{ page_obj.paginator.count|pluralize }} dans votre perimetre.</p>
+        </div>
+      </div>
+      <div class="portal-section-body">
+        <div class="table-responsive">
+          <table class="table portal-table">
+            <thead>
+              <tr>
+                <th>Evaluation</th>
+                <th>Classe</th>
+                <th>Periode</th>
+                <th>Coef</th>
+                <th>Bareme</th>
+                <th>Date</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for evaluation in object_list %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ evaluation.libelle_evaluation }}</div>
+                    <div class="text-muted small">{{ evaluation.soumatiere.libelle_soumatiere }}</div>
+                  </td>
+                  <td>{{ evaluation.classe_de_cour.libelle }}</td>
+                  <td>{{ evaluation.periode.libelle }}</td>
+                  <td>{{ evaluation.coef_evaluation }}</td>
+                  <td>{{ evaluation.bareme }}</td>
+                  <td>{{ evaluation.date_evaluation|date:"d/m/Y" }}</td>
+                  <td class="text-end">
+                    <div class="d-flex justify-content-end gap-2">
+                      <a class="btn btn-sm btn-outline-secondary" href="{% url 'teacher_evaluations' %}?edit={{ evaluation.id }}">Modifier</a>
+                      <a class="btn btn-sm btn-outline-primary" href="{% url 'teacher_evaluation_notes' evaluation.id %}">Notes</a>
+                    </div>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Aucune evaluation trouvee.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+          <div class="d-flex justify-content-end mt-3">
+            <nav aria-label="Pagination evaluations">
+              <ul class="pagination mb-0">
+                {% if page_obj.has_previous %}
+                  <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Precedent</a></li>
+                {% else %}
+                  <li class="page-item disabled"><span class="page-link">Precedent</span></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+                {% if page_obj.has_next %}
+                  <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivant</a></li>
+                {% else %}
+                  <li class="page-item disabled"><span class="page-link">Suivant</span></li>
+                {% endif %}
+              </ul>
+            </nav>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

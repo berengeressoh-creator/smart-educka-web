@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Liste des notes{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Liste des notes</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'enseignements:evaluation_list' %}">Evaluations</a>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <p class="text-muted small mb-3">
+      Pour eviter un chargement trop long, la liste s'affiche seulement apres selection d'une classe et d'une sous-matiere.
+    </p>
+    <form method="get" class="row g-2 align-items-end flex-lg-nowrap">
+      <div class="col-12 col-md-6 col-lg">
+        <label class="form-label">Classe</label>
+        <select name="classe" class="form-select">
+          <option value="">Choisir une classe</option>
+          {% for c in classes %}
+            <option value="{{ c.id }}" {% if selected.classe == c.id|stringformat:'s' %}selected{% endif %}>{{ c.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-6 col-lg">
+        <label class="form-label">Sous-matiere</label>
+        <select name="soumatiere" class="form-select">
+          <option value="">Choisir une sous-matiere</option>
+          {% for s in soumatieres %}
+            <option value="{{ s.id }}" {% if selected.soumatiere == s.id|stringformat:'s' %}selected{% endif %}>{{ s.libelle_soumatiere }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-6 col-lg">
+        <label class="form-label">Periode</label>
+        <select name="periode" class="form-select">
+          <option value="">Toutes</option>
+          {% for p in periodes %}
+            <option value="{{ p.id }}" {% if selected.periode == p.id|stringformat:'s' %}selected{% endif %}>{{ p.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-6 col-lg">
+        <label class="form-label">Evaluation</label>
+        <select name="evaluation" class="form-select">
+          <option value="">Toutes</option>
+          {% for e in evaluations %}
+            <option value="{{ e.id }}" {% if selected.evaluation == e.id|stringformat:'s' %}selected{% endif %}>{{ e.libelle_evaluation }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-6 col-lg">
+        <label class="form-label">Eleve</label>
+        <select name="eleve" class="form-select">
+          <option value="">Tous</option>
+          {% for el in eleves %}
+            <option value="{{ el.id }}" {% if selected.eleve == el.id|stringformat:'s' %}selected{% endif %}>{{ el.nom }} {{ el.prenoms }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-6 col-lg">
+        <label class="form-label">Recherche</label>
+        <input type="text" name="q" class="form-control" value="{{ selected.q }}" placeholder="Nom, matricule...">
+      </div>
+      <div class="col-12 col-lg-auto d-flex gap-2 justify-content-lg-end">
+        <button type="submit" class="btn btn-primary">Filtrer</button>
+        <a href="{% url 'enseignements:note_list' %}?reset=1" class="btn btn-outline-secondary">Reinitialiser</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if restored_search %}
+<div class="alert alert-info border-0 shadow-sm">
+  La derniere recherche a ete restauree automatiquement.
+</div>
+{% endif %}
+
+<div class="card border-0 shadow-sm">
+  {% if can_show_results %}
+  <div class="table-responsive">
+    <table class="table table-striped mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Evaluation</th>
+          <th>Classe</th>
+          <th>Soumatiere</th>
+          <th>Eleve</th>
+          <th>Note</th>
+          <th>Bareme</th>
+          <th>Note/20</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for n in notes %}
+        <tr>
+          <td>{{ n.evaluation.date_evaluation|date:"d/m/Y" }}</td>
+          <td>{{ n.evaluation.libelle_evaluation }}</td>
+          <td>{{ n.evaluation.classe_de_cour }}</td>
+          <td>{{ n.evaluation.soumatiere }}</td>
+          <td>{{ n.eleve.nom }} {{ n.eleve.prenoms }}</td>
+          <td>{{ n.note }}</td>
+          <td>{{ n.evaluation.bareme }}</td>
+          <td>{{ n.note_sur_20|floatformat:2 }}</td>
+          <td class="text-end">
+            <a href="{% url 'enseignements:evaluation_notes' n.evaluation_id %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="text-center text-muted">Aucune note pour ces filtres</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "enseignements/_pagination.html" %}
+  {% else %}
+  <div class="card-body text-center text-muted py-4">
+    Selectionnez une classe et une sous-matiere pour afficher les notes.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

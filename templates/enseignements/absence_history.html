@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Liste des absences{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Liste des absences</h1>
+</div>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label">Classe</label>
+        <select class="form-select" name="classe_id">
+          <option value="">Toutes</option>
+          {% for classe in classes %}
+          <option value="{{ classe.id }}" {% if selected.classe_id == classe.id|stringformat:'s' %}selected{% endif %}>{{ classe.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Periode</label>
+        <select class="form-select" name="periode_id">
+          <option value="">Toutes</option>
+          {% for p in periodes %}
+          <option value="{{ p.id }}" {% if selected.periode_id == p.id|stringformat:'s' %}selected{% endif %}>{{ p.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Annee</label>
+        <select class="form-select" name="annee_id">
+          <option value="">Toutes</option>
+          {% for annee in annees %}
+          <option value="{{ annee.id }}" {% if selected.annee_id == annee.id|stringformat:'s' %}selected{% endif %}>{{ annee.libelle }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Date</label>
+        <input type="date" class="form-control" name="date_absence" value="{{ selected.date_absence }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Eleve</label>
+        <select class="form-select" name="eleve_id">
+          <option value="">Tous</option>
+          {% for e in eleves %}
+          <option value="{{ e.id }}" {% if selected.eleve_id == e.id|stringformat:'s' %}selected{% endif %}>{{ e.nom }} {{ e.prenoms }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Justifiee</label>
+        <select class="form-select" name="justifiee">
+          <option value="">Toutes</option>
+          <option value="1" {% if selected.justifiee == "1" %}selected{% endif %}>Oui</option>
+          <option value="0" {% if selected.justifiee == "0" %}selected{% endif %}>Non</option>
+        </select>
+      </div>
+      <div class="col-12">
+        <button class="btn btn-outline-primary" type="submit">Filtrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-striped align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Classe</th>
+          <th>Eleve</th>
+          <th>Periode</th>
+          <th>Heures</th>
+          <th>Justifiee</th>
+          <th>Motif</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in absences %}
+        {% if edit_id and edit_id == a.id %}
+        <tr>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_item">
+            <input type="hidden" name="absence_id" value="{{ a.id }}">
+            <input type="hidden" name="classe_id" value="{{ selected.classe_id }}">
+            <input type="hidden" name="periode_id" value="{{ selected.periode_id }}">
+            <input type="hidden" name="annee_id" value="{{ selected.annee_id }}">
+            <input type="hidden" name="date_absence" value="{{ selected.date_absence }}">
+            <input type="hidden" name="eleve_id" value="{{ selected.eleve_id }}">
+            <input type="hidden" name="justifiee" value="{{ selected.justifiee }}">
+            <input type="hidden" name="edit_id" value="{{ a.id }}">
+            <td>{{ a.date_absence|date:"d/m/Y" }}</td>
+            <td>{{ a.classe_de_cour.libelle }}</td>
+            <td>{{ a.eleve.nom }} {{ a.eleve.prenoms }}</td>
+            <td>{{ a.periode.libelle }}</td>
+            <td><input type="number" step="0.25" min="0" max="24" class="form-control form-control-sm" name="edit_heures" value="{{ a.heures }}"></td>
+            <td class="text-center"><input type="checkbox" class="form-check-input" name="edit_justifiee" value="1" {% if a.est_justifiee %}checked{% endif %}></td>
+            <td>
+              <select class="form-select form-select-sm motif-select" name="edit_motif_type">
+                <option value="">---------</option>
+                {% for m in motif_options %}
+                <option value="{{ m }}" {% if a.motif == m %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+                <option value="__other__" {% if a.motif and a.motif not in motif_options %}selected{% endif %}>Autre</option>
+              </select>
+              <input type="text" class="form-control form-control-sm mt-1 motif-custom" name="edit_motif_custom" value="{% if a.motif and a.motif not in motif_options %}{{ a.motif }}{% endif %}" placeholder="Preciser le motif" {% if not a.motif or a.motif in motif_options %}style="display:none"{% endif %}>
+            </td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-primary" type="submit">Valider</button>
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'enseignements:absence_history' %}?classe_id={{ selected.classe_id }}&periode_id={{ selected.periode_id }}&annee_id={{ selected.annee_id }}&date_absence={{ selected.date_absence }}&eleve_id={{ selected.eleve_id }}&justifiee={{ selected.justifiee }}">Annuler</a>
+            </td>
+          </form>
+        </tr>
+        {% else %}
+        <tr>
+          <td>{{ a.date_absence|date:"d/m/Y" }}</td>
+          <td>{{ a.classe_de_cour.libelle }}</td>
+          <td>{{ a.eleve.nom }} {{ a.eleve.prenoms }}</td>
+          <td>{{ a.periode.libelle }}</td>
+          <td>{{ a.heures }}</td>
+          <td>{% if a.est_justifiee %}Oui{% else %}Non{% endif %}</td>
+          <td>{{ a.motif|default:"-" }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'enseignements:absence_history' %}?classe_id={{ selected.classe_id }}&periode_id={{ selected.periode_id }}&annee_id={{ selected.annee_id }}&date_absence={{ selected.date_absence }}&eleve_id={{ selected.eleve_id }}&justifiee={{ selected.justifiee }}&edit_id={{ a.id }}">Modifier</a>
+            <form method="post" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete_item">
+              <input type="hidden" name="absence_id" value="{{ a.id }}">
+              <input type="hidden" name="classe_id" value="{{ selected.classe_id }}">
+              <input type="hidden" name="periode_id" value="{{ selected.periode_id }}">
+              <input type="hidden" name="annee_id" value="{{ selected.annee_id }}">
+              <input type="hidden" name="date_absence" value="{{ selected.date_absence }}">
+              <input type="hidden" name="eleve_id" value="{{ selected.eleve_id }}">
+              <input type="hidden" name="justifiee" value="{{ selected.justifiee }}">
+              <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
+            </form>
+          </td>
+        </tr>
+        {% endif %}
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-muted">Aucune absence.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "enseignements/_pagination.html" %}
+</div>
+
+<script>
+  (function () {
+    function sync(select) {
+      const input = select.parentElement.querySelector('.motif-custom');
+      if (!input) return;
+      input.style.display = select.value === '__other__' ? '' : 'none';
+    }
+    document.querySelectorAll('.motif-select').forEach((s) => {
+      s.addEventListener('change', () => sync(s));
+      sync(s);
+    });
+  })();
+</script>
+{% endblock %}

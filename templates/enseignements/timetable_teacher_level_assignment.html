@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Affectation des classes{% endblock %}
+
+{% block content %}
+<style>
+  .level-checkbox-grid .level-option {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    gap: 0.55rem;
+    min-height: 38px;
+  }
+
+  .level-checkbox-grid input[type="checkbox"] {
+    appearance: none;
+    border: 2px solid #8aa0b8;
+    border-radius: 4px;
+    flex: 0 0 18px;
+    height: 18px;
+    margin: 0;
+    position: relative;
+    width: 18px;
+  }
+
+  .level-checkbox-grid input[type="checkbox"]:checked {
+    background: #0d6efd;
+    border-color: #0d6efd;
+  }
+
+  .level-checkbox-grid input[type="checkbox"]:checked::after {
+    color: #fff;
+    content: "✓";
+    font-size: 14px;
+    font-weight: 700;
+    left: 2px;
+    line-height: 1;
+    position: absolute;
+    top: 0;
+  }
+</style>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Affectation des classes</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'enseignements:timetable_generation' %}">Generation EDT</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Niveaux autorises par professeur</h2>
+        <form method="post">
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.annee_scolaire.id_for_label }}">Annee scolaire</label>
+            {{ form.annee_scolaire }}
+            {% for error in form.annee_scolaire.errors %}
+              <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.professeur.id_for_label }}">Professeur</label>
+            {{ form.professeur }}
+            {% for error in form.professeur.errors %}
+              <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <div class="form-label fw-semibold">Niveaux autorises</div>
+            <div class="row g-2 level-checkbox-grid">
+              {% for checkbox in form.niveaux %}
+                <div class="col-md-4 col-sm-6">
+                  <label class="level-option border rounded px-3 py-2 h-100" for="{{ checkbox.id_for_label }}">
+                    {{ checkbox.tag }}
+                    <span>{{ checkbox.choice_label }}</span>
+                  </label>
+                </div>
+              {% empty %}
+                <div class="col-12 text-muted">Aucun niveau disponible pour l'annee scolaire selectionnee.</div>
+              {% endfor %}
+            </div>
+            {% for error in form.niveaux.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary" type="submit" formmethod="get">Charger</button>
+            <button class="btn btn-primary" type="submit">Enregistrer</button>
+          </div>
+        </form>
+        {% if selected_professeur %}
+          <div class="alert alert-info mt-3 mb-0">
+            Configuration affichee pour {{ selected_professeur }}{% if selected_annee %} - {{ selected_annee.libelle }}{% endif %}.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Affectations enregistrees</h2>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Professeur</th>
+                <th>Matiere</th>
+                <th>Niveaux</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in rows %}
+                <tr>
+                  <td>{{ row.professeur }}</td>
+                  <td>{{ row.professeur.matiere.libelle_matiere|default:"-" }}</td>
+                  <td>
+                    {% for niveau in row.niveaux %}
+                      <span class="badge text-bg-primary me-1">{{ niveau.libelle }}</span>
+                    {% endfor %}
+                  </td>
+                  <td class="text-end">
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'enseignements:timetable_teacher_level_assignment' %}?annee_scolaire={{ selected_annee.id }}&professeur={{ row.professeur.id }}">Modifier</a>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4">Aucune affectation pour l'annee selectionnee.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

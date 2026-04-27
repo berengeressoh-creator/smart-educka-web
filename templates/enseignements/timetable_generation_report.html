@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Rapports generation EDT{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h1 class="h4 mb-0">Rapports de generation EDT</h1>
+  <a class="btn btn-outline-primary" href="{% url 'enseignements:timetable_generation' %}">Nouvelle generation</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <h2 class="h6 mb-3">Historique</h2>
+        <div class="list-group list-group-flush">
+          {% for log in logs %}
+            <a class="list-group-item list-group-item-action px-0 {% if selected_log and selected_log.id == log.id %}active{% endif %}" href="{% url 'enseignements:timetable_generation_report' %}?log_id={{ log.id }}">
+              <div class="fw-semibold">{{ log.annee_scolaire.libelle }}</div>
+              <div class="small {% if selected_log and selected_log.id == log.id %}text-white-50{% else %}text-muted{% endif %}">{{ log.date_generation|date:"d/m/Y H:i" }}</div>
+            </a>
+          {% empty %}
+            <div class="text-muted small">Aucune generation disponible.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        {% if selected_log %}
+          <div class="row g-3 mb-3">
+            <div class="col-md-4"><div class="border rounded p-3"><div class="text-muted small">A placer</div><div class="fw-bold fs-4">{{ selected_log.total_cours_a_placer }}</div></div></div>
+            <div class="col-md-4"><div class="border rounded p-3"><div class="text-muted small">Places</div><div class="fw-bold fs-4 text-success">{{ selected_log.total_cours_places }}</div></div></div>
+            <div class="col-md-4"><div class="border rounded p-3"><div class="text-muted small">Non places</div><div class="fw-bold fs-4 text-danger">{{ selected_log.total_cours_non_places }}</div></div></div>
+          </div>
+
+          <h2 class="h6 mb-3">Cours non places</h2>
+          <div class="table-responsive">
+            <table class="table table-striped align-middle">
+              <thead>
+                <tr>
+                  <th>Classe</th>
+                  <th>Matiere</th>
+                  <th>Professeur</th>
+                  <th>Raison</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in non_places %}
+                  <tr>
+                    <td>{{ item.classe.libelle }}</td>
+                    <td>{{ item.matiere.libelle_matiere|default:"-" }}</td>
+                    <td>{{ item.professeur|default:"-" }}</td>
+                    <td>{{ item.raison }}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="4" class="text-center text-muted py-4">Aucun bloc non place pour cette generation.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <h2 class="h6 mb-3 mt-4">Cours places</h2>
+          <div class="table-responsive">
+            <table class="table table-striped align-middle">
+              <thead>
+                <tr>
+                  <th>Classe</th>
+                  <th>Matiere</th>
+                  <th>Professeur</th>
+                  <th>Jour</th>
+                  <th>Plage</th>
+                  <th>Mode</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in selected_log.details_json.placements %}
+                  <tr>
+                    <td>{{ item.classe }}</td>
+                    <td>{{ item.matiere }}</td>
+                    <td>{{ item.professeur }}</td>
+                    <td>{{ item.jour }}</td>
+                    <td>{{ item.plage }}</td>
+                    <td>
+                      {% if item.mode == "bloc_2h" %}
+                        Bloc 2h consecutif
+                      {% elif item.mode == "decoupe" %}
+                        Decoupage en 1h
+                      {% else %}
+                        Seance simple
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="6" class="text-center text-muted py-4">Aucun cours place enregistre dans ce rapport.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center text-muted py-5">Choisis un rapport dans la colonne de gauche.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

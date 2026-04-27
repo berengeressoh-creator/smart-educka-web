@@ -1,0 +1,5027 @@
+﻿{% load static %}
+
+
+
+
+
+
+
+<!doctype html>
+
+
+
+
+
+
+
+<html lang="fr">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<head>
+
+
+
+
+
+
+
+  <meta charset="utf-8" />
+
+
+
+
+
+
+
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+
+
+
+
+  <title>{% block title %}Smart Educka{% endblock %}</title>
+
+
+
+
+
+
+
+  <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}" />
+
+
+
+
+
+
+
+  <link rel="shortcut icon" href="{% static 'img/favicon.ico' %}" />
+  <link rel="manifest" href="{% url 'offline_sync:pwa_manifest' %}" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <!-- Typography -->
+
+
+
+
+
+
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+
+
+
+
+
+
+
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+
+
+
+
+
+
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <!-- Bootstrap 5 -->
+
+
+
+
+
+
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <!-- Bootstrap Icons -->
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <!-- DataTables CSS -->
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <!-- App CSS -->
+
+
+
+
+
+
+
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20260414b">
+  <link rel="stylesheet" href="{% static 'css/offline.css' %}?v=20260424">
+
+
+
+
+
+
+
+  {% block extra_head %}{% endblock %}
+
+
+
+
+
+
+
+</head>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- jQuery + DataTables -->
+
+
+
+
+
+
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+
+
+
+
+
+
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+
+
+
+
+
+
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<body class="app-body">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <!-- Topbar -->
+
+
+
+
+
+
+
+  <header class="app-topbar border-bottom">
+
+
+
+
+
+
+
+    <div class="container-fluid d-flex align-items-center justify-content-between py-2 px-3">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      <div class="d-flex align-items-center gap-2">
+        <span class="offline-status-chip" data-offline-status>
+          <i class="bi bi-wifi"></i><span>En ligne</span>
+        </span>
+        <a class="btn btn-sm btn-outline-primary offline-sync-button" href="{% url 'offline_sync:sync_dashboard' %}">
+          <i class="bi bi-arrow-repeat"></i>
+          <span class="d-none d-md-inline">Synchronisation</span>
+          <span class="badge text-bg-warning offline-pending-count" data-offline-pending-count hidden>0</span>
+        </a>
+
+
+
+
+
+
+
+        <button
+          class="btn btn-sm btn-outline-secondary d-lg-none"
+          type="button"
+          id="btnToggleSidebar"
+          aria-controls="sidebar"
+          aria-label="Afficher le menu"
+          title="Afficher le menu"
+          aria-expanded="false"
+        >
+          <i class="bi bi-list"></i>
+        </button>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        <a class="app-brand d-flex align-items-center gap-2 text-decoration-none" href="{% url 'dashboard' %}">
+
+
+
+
+
+
+
+          <span class="brand-mark">SE</span>
+
+
+
+
+
+
+
+          <div class="d-none d-sm-block">
+
+
+
+
+
+
+
+            <div class="fw-semibold">Smart Educka</div>
+
+
+
+
+
+
+
+            <div class="text-muted small">Gestion complète d'établissement scolaire</div>
+
+
+
+
+
+
+          </div>
+
+
+
+
+
+
+
+        </a>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      <div class="d-flex align-items-center gap-2">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        <!-- École active -->
+
+
+
+
+
+
+        <div class="d-none d-md-flex align-items-center gap-2 me-2">
+
+
+
+
+
+
+
+          <span class="badge rounded-pill text-bg-primary-subtle border text-primary-emphasis">
+
+
+
+
+
+
+
+            <i class="bi bi-building"></i>
+
+
+
+
+
+
+
+            {% if ecole_active %}
+
+
+
+
+
+
+
+              {{ ecole_active.nom_ecole }}
+
+
+
+
+
+
+
+            {% else %}
+
+
+
+
+
+
+
+              Aucune école
+
+
+
+
+
+
+            {% endif %}
+
+
+
+
+
+
+
+          </span>
+
+
+
+
+
+
+
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'ecoles:selectionner_ecole' %}">
+
+
+
+
+
+
+
+            Changer d’école
+
+
+
+
+
+
+          </a>
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        <!-- Année scolaire -->
+
+
+
+
+
+
+        <div class="d-none d-md-flex align-items-center gap-2 me-2">
+
+
+
+
+
+
+
+          <span class="badge rounded-pill text-bg-light border">
+
+
+
+
+
+
+
+            <i class="bi bi-calendar3"></i>
+
+
+            {% if annee_scolaire_active %}
+
+
+
+
+
+
+
+              {{ annee_scolaire_active.libelle }}
+
+
+
+
+
+
+
+            {% else %}
+
+
+
+
+
+
+
+              Aucune année
+
+
+
+
+
+
+            {% endif %}
+
+
+
+
+
+
+
+          </span>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          {% if annees_scolaires_topbar %}
+
+
+
+
+
+
+
+            <select
+
+
+
+
+
+
+
+              id="topbarAnneeSelect"
+
+
+
+
+
+
+
+              class="form-select form-select-sm"
+
+
+
+
+
+
+
+              aria-label="Sélectionner l'année scolaire"
+
+
+
+
+
+
+              style="width: 170px;"
+
+
+
+
+
+
+
+            >
+
+
+
+
+
+
+
+              {% for annee in annees_scolaires_topbar %}
+
+
+
+
+
+
+
+                <option
+
+
+
+
+
+
+
+                  value="{% url 'classes:annee_activer_par_annee' annee.id %}?next={{ request.get_full_path|urlencode }}"
+
+
+
+
+
+
+
+                  {% if annee_scolaire_active and annee_scolaire_active.id == annee.id %}selected{% endif %}
+
+
+
+
+
+
+
+                >
+
+
+
+
+
+
+
+                  {{ annee.libelle }}
+
+
+
+
+
+
+
+                </option>
+
+
+
+
+
+
+
+              {% endfor %}
+
+
+
+
+
+
+
+            </select>
+
+
+
+
+
+
+
+          {% endif %}
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        <!-- User dropdown -->
+
+
+
+
+
+
+
+        <div class="dropdown">
+
+
+
+
+
+
+
+          <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+
+
+
+
+
+
+
+            <i class="bi bi-person-circle"></i>
+
+
+
+
+
+
+
+            <span class="d-none d-sm-inline">{{ request.user.username }}</span>
+
+
+
+
+
+
+
+          </button>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          <ul class="dropdown-menu dropdown-menu-end">
+
+
+
+
+
+
+
+            <li class="dropdown-header small text-muted">Compte</li>
+
+
+
+
+
+
+
+            <li>
+
+
+
+
+
+
+
+              <a class="dropdown-item" href="#">
+
+
+
+
+
+
+
+                <i class="bi bi-gear me-2"></i>Paramètres
+
+
+
+
+
+
+              </a>
+
+
+
+
+
+
+
+            </li>
+
+
+
+
+
+
+
+            <li>
+
+
+
+
+
+
+
+              <a class="dropdown-item" href="{% url 'ecoles:selectionner_ecole' %}">
+
+
+
+
+
+
+
+                <i class="bi bi-building me-2"></i>Changer d’école
+
+
+
+
+
+
+              </a>
+
+
+
+
+
+
+
+            </li>
+
+
+
+
+
+
+
+            <li><hr class="dropdown-divider"></li>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            <!-- Logout en POST -->
+
+
+
+
+
+
+
+            <li>
+
+
+
+
+
+
+
+              <form method="post" action="{% url 'logout' %}" class="px-2">
+
+
+
+
+
+
+
+                {% csrf_token %}
+
+
+
+
+
+
+
+                <button type="submit" class="dropdown-item text-danger">
+
+
+
+
+
+
+
+                  <i class="bi bi-box-arrow-right me-2"></i>Déconnexion
+
+
+
+
+
+
+                </button>
+
+
+
+
+
+
+
+              </form>
+
+
+
+
+
+
+
+            </li>
+
+
+
+
+
+
+
+          </ul>
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    </div>
+
+
+
+
+
+
+
+  </header>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <div class="offline-banner" data-offline-banner>
+    Mode hors ligne actif : les modules prévus restent utilisables et les nouvelles données seront synchronisées dès le retour de la connexion.
+  </div>
+
+  <div class="app-shell" id="appShell">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <!-- Sidebar -->
+
+
+
+
+
+
+
+    <aside class="app-sidebar border-end" id="sidebar">
+
+
+
+
+
+
+
+      <div class="p-3 sidebar-inner">
+
+
+
+
+
+
+
+        <div class="text-muted small mb-2">NAVIGATION</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                <nav class="nav flex-column gap-1 sidebar-nav"> <button class="btn btn-sm text-start nav-link d-flex justify-content-between align-items-center sidebar-section-toggle section-theme-dashboard"
+
+
+
+
+
+
+
+                  type="button" data-bs-toggle="collapse" data-bs-target="#section-dashboard"
+
+
+
+
+
+
+
+                  aria-expanded="true" aria-controls="section-dashboard">
+
+
+
+
+
+
+
+            <span class="menu-label">
+
+
+
+
+
+
+
+              <img class="section-img" src="{% static 'img/sidebar/dashboard.svg' %}" alt="Tableau de bord">
+
+
+
+
+
+
+
+              <span>Tableau de bord</span>
+
+
+
+
+
+
+
+            </span>
+
+
+
+
+
+
+
+            <i class="bi bi-chevron-down small"></i>
+
+
+
+
+
+
+
+          </button>
+
+
+
+
+
+
+
+          <div class="collapse show sidebar-section" id="section-dashboard">
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'dashboard' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-house-door me-2"></i>Accueil
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'ecoles:demandes_devis_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-envelope-paper me-2"></i>Demandes de devis
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+          </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          <button class="btn btn-sm text-start nav-link d-flex justify-content-between align-items-center sidebar-section-toggle section-theme-eleves"
+
+
+
+
+
+
+
+                  type="button" data-bs-toggle="collapse" data-bs-target="#section-eleves"
+
+
+
+
+
+
+
+                  aria-expanded="true" aria-controls="section-eleves">
+
+
+
+
+
+
+
+            <span class="menu-label">
+
+
+
+
+
+
+
+              <img class="section-img" src="{% static 'img/sidebar/eleves.svg' %}" alt="Gestion des élèves">
+
+
+
+
+
+
+              <span>Gestion des élèves</span>
+
+
+
+
+
+
+            </span>
+
+
+
+
+
+
+
+            <i class="bi bi-chevron-down small"></i>
+
+
+
+
+
+
+
+          </button>
+
+
+
+
+
+
+
+          <div class="collapse show sidebar-section" id="section-eleves">
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:eleve_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-person-plus me-2"></i>Élèves
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:eleves_stats' %}?vue=liste">
+
+
+
+
+
+
+
+              <i class="bi bi-card-list me-2"></i>Liste des élèves
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:eleves_stats' %}?vue=lv2">
+
+
+
+
+
+
+
+              <i class="bi bi-translate me-2"></i>Élèves par LV2
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:eleves_stats' %}?vue=statut">
+
+
+
+
+
+
+
+              <i class="bi bi-person-lines-fill me-2"></i>Élèves par statut
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:eleves_stats' %}?vue=filles">
+
+
+
+
+
+
+
+              <i class="bi bi-gender-female me-2"></i>Liste des filles
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:eleves_stats' %}?vue=garcons">
+
+
+
+
+
+
+
+              <i class="bi bi-gender-male me-2"></i>Liste des garçons
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:eleves_stats' %}?vue=inscription_periode">
+
+
+
+
+
+
+
+              <i class="bi bi-calendar-range me-2"></i>Inscription par période
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:eleves_stats' %}?vue=localite">
+
+
+
+
+
+
+
+              <i class="bi bi-geo-alt me-2"></i>Effectif par localité
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:eleves_stats' %}?vue=recap">
+
+
+
+
+
+
+
+              <i class="bi bi-people-fill me-2"></i>Récap des effectifs
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'paiements:messages_compose_parents' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-chat-left-text me-2"></i>Messages aux parents
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'paiements:eleve_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-plus-circle me-2"></i>Nouveau paiement
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'paiements:paiement_list_readonly' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-cash-coin me-2"></i>Paiements
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+          </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          <button class="btn btn-sm text-start nav-link d-flex justify-content-between align-items-center sidebar-section-toggle section-theme-personnel"
+
+
+
+
+
+
+
+                  type="button" data-bs-toggle="collapse" data-bs-target="#section-personnel"
+
+
+
+
+
+
+
+                  aria-expanded="true" aria-controls="section-personnel">
+
+
+
+
+
+
+
+            <span class="menu-label">
+
+
+
+
+
+
+
+              <img class="section-img" src="{% static 'img/sidebar/personnel.svg' %}" alt="Gestion du personnel">
+
+
+
+
+
+
+
+              <span>Gestion du personnel</span>
+
+
+
+
+
+
+
+            </span>
+
+
+
+
+
+
+
+            <i class="bi bi-chevron-down small"></i>
+
+
+
+
+
+
+
+          </button>
+
+
+
+
+
+
+
+          <div class="collapse show sidebar-section" id="section-personnel">
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:enseignant_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-person-badge me-2"></i>Enseignant
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:pointage_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-clock-history me-2"></i>Pointage
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:pointage_create' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-plus-circle me-2"></i>Nouveau pointage
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:pointage_hours' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-calculator me-2"></i>Calcul des heures
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:personnel_admin_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-person-workspace me-2"></i>Personnel administratif
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:fonction_admin_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-briefcase me-2"></i>Fonctions admin
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+          </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          <button class="btn btn-sm text-start nav-link d-flex justify-content-between align-items-center sidebar-section-toggle section-theme-finance"
+
+
+
+
+
+
+
+                  type="button" data-bs-toggle="collapse" data-bs-target="#section-finance"
+
+
+
+
+
+
+
+                  aria-expanded="true" aria-controls="section-finance">
+
+
+
+
+
+
+
+            <span class="menu-label">
+
+
+
+
+
+
+
+              <img class="section-img" src="{% static 'img/sidebar/finance.svg' %}" alt="Gestion Financière">
+
+
+
+
+
+
+              <span>Gestion Financière</span>
+
+
+
+
+
+
+            </span>
+
+
+
+
+
+
+
+            <i class="bi bi-chevron-down small"></i>
+
+
+
+
+
+
+
+          </button>
+
+
+
+
+
+
+
+          <div class="collapse show sidebar-section" id="section-finance">
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'paiements:paiement_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-cash-coin me-2"></i>Paiements
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'paiements:eleve_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-plus-circle me-2"></i>Nouveau paiement
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'paiements:etats_imprimables' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-printer me-2"></i>Etat imprimable
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'paiements:scolarite_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-receipt me-2"></i>Frais scolaire
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'paiements:frais_scolaire_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-person-check me-2"></i>Frais scolaire élève
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:salaire_enseignant_list' %}">
+
+
+
+              <i class="bi bi-wallet2 me-2"></i>Salaire a payer
+
+
+
+            </a>
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:salaire_enseignant_paid_list' %}">
+
+
+
+              <i class="bi bi-journal-check me-2"></i>Salaire paye
+
+
+
+            </a>
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:avance_salaire_list' %}">
+
+
+
+              <i class="bi bi-cash-stack me-2"></i>Avances
+
+
+
+            </a>
+
+
+
+          </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          <button class="btn btn-sm text-start nav-link d-flex justify-content-between align-items-center sidebar-section-toggle section-theme-pedagogie"
+                  type="button" data-bs-toggle="collapse" data-bs-target="#section-rapports"
+                  aria-expanded="true" aria-controls="section-rapports">
+            <span class="menu-label">
+              <i class="bi bi-file-earmark-bar-graph me-2"></i>
+              <span>Rapports</span>
+            </span>
+            <i class="bi bi-chevron-down small"></i>
+          </button>
+          <div class="collapse show sidebar-section" id="section-rapports">
+            <a class="nav-link ps-4" href="{% url 'reports:drena_report_page' %}">
+              <i class="bi bi-file-earmark-word me-2"></i>Rapports DRENA
+            </a>
+            <a class="nav-link ps-4" href="{% url 'enseignements:canevas_rapport' %}">
+              <i class="bi bi-file-earmark-richtext me-2"></i>Canevas rapport
+            </a>
+          </div>
+
+          <button class="btn btn-sm text-start nav-link d-flex justify-content-between align-items-center sidebar-section-toggle section-theme-pedagogie"
+
+
+
+
+
+
+
+                  type="button" data-bs-toggle="collapse" data-bs-target="#section-pedagogie"
+
+
+
+
+
+
+
+                  aria-expanded="true" aria-controls="section-pedagogie">
+
+
+
+
+
+
+
+            <span class="menu-label">
+
+
+
+
+
+
+
+              <img class="section-img" src="{% static 'img/sidebar/pedagogie.svg' %}" alt="Gestion pédagogique">
+
+
+
+
+
+
+              <span>Gestion pédagogique</span>
+
+
+
+
+
+
+            </span>
+
+
+
+
+
+
+
+            <i class="bi bi-chevron-down small"></i>
+
+
+
+
+
+
+
+          </button>
+
+
+
+
+
+
+
+          <div class="collapse show sidebar-section" id="section-pedagogie">
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:plagehoraire_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-calendar2-week me-2"></i>Plage horaire
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:timetable_requirement_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-journal-text me-2"></i>Besoins horaires
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:official_hours_list' %}">
+              <i class="bi bi-bookmarks me-2"></i>Horaires officiels
+            </a>
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:pedagogical_rule_list' %}">
+              <i class="bi bi-sliders me-2"></i>Config pedagogique
+            </a>
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:timetable_teacher_level_assignment' %}">
+              <i class="bi bi-diagram-3 me-2"></i>Affectation des classes
+            </a>
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:timetable_availability' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-person-workspace me-2"></i>Disponibilites profs
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:timetable_generation' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-magic me-2"></i>Generation EDT
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:timetable_visualization' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-grid-3x3-gap me-2"></i>Visualiser EDT
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:planning_cours' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-table me-2"></i>Planning des cours
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:evaluation_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-clipboard-check me-2"></i>Evaluation
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:note_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-list-check me-2"></i>Liste des notes
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:absence_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-calendar-x me-2"></i>Enregistrer absence
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:absence_history' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-card-list me-2"></i>Liste des absences
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:conduite_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-clipboard2-heart me-2"></i>Conduite
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:bulletin_classe' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-file-earmark-text me-2"></i>Bulletin
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:canevas_rapport' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-file-earmark-richtext me-2"></i>Canevas rapport
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+          </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          <button class="btn btn-sm text-start nav-link d-flex justify-content-between align-items-center sidebar-section-toggle section-theme-parametres"
+
+
+
+
+
+
+
+                  type="button" data-bs-toggle="collapse" data-bs-target="#section-parametres"
+
+
+
+
+
+
+
+                  aria-expanded="true" aria-controls="section-parametres">
+
+
+
+
+
+
+
+            <span class="menu-label">
+
+
+
+
+
+
+
+              <img class="section-img" src="{% static 'img/sidebar/parametres.svg' %}" alt="Paramètres">
+
+
+
+
+
+
+              <span>Paramètres</span>
+
+
+
+
+
+
+            </span>
+
+
+
+
+
+
+
+            <i class="bi bi-chevron-down small"></i>
+
+
+
+
+
+
+
+          </button>
+
+
+
+
+
+
+
+          <div class="collapse show sidebar-section" id="section-parametres">
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'classes:niveau_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-layers me-2"></i>Niveaux
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:origine_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-geo-alt me-2"></i>Origines
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:localite_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-signpost-split me-2"></i>Localités
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:nationalite_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-flag me-2"></i>Nationalités
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'students:lien_parental_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-people me-2"></i>Liens parentaux
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'classes:groupe_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-collection me-2"></i>Groupes
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'classes:periode_create' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-calendar3 me-2"></i>Périodes
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'classes:salle_create' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-door-open me-2"></i>Salles
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'classes:classe_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-diagram-3 me-2"></i>Classes
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:taux_enseignant_settings' %}">
+
+
+
+
+
+              <i class="bi bi-cash-coin me-2"></i>Taux horaires
+
+
+
+
+
+            </a>
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:jour_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-calendar-day me-2"></i>Jours
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:matiere_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-book me-2"></i>Matières
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:soumatiere_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-journals me-2"></i>Soumatières
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:regroupement_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-diagram-2 me-2"></i>Regroupements
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="{% url 'enseignements:classedecoursoumatiere_list' %}">
+
+
+
+
+
+
+
+              <i class="bi bi-link-45deg me-2"></i>Classe - soumatière
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+            <a class="nav-link ps-4" href="/admin/">
+
+
+
+
+
+
+
+              <i class="bi bi-shield-lock me-2"></i>Admin Django
+
+
+
+
+
+
+
+            </a>
+
+
+
+
+
+
+
+          </div>
+
+
+
+
+
+
+
+        </nav>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        <div class="sidebar-profile mt-auto p-3 rounded-3 border bg-light-subtle">
+
+
+
+
+
+
+
+          <div class="sidebar-profile-card text-center">
+
+
+
+
+
+
+
+            <form id="profilePhotoForm" method="post" action="{% url 'ecoles:update_profile_photo' %}" enctype="multipart/form-data">
+
+
+
+
+
+
+
+              {% csrf_token %}
+
+
+
+
+
+
+
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+
+
+
+
+
+
+
+              <input id="profilePhotoInput" type="file" name="photo" accept="image/*" class="d-none">
+
+
+
+
+
+
+
+              <button id="profilePhotoTrigger" type="button" class="sidebar-photo-trigger" title="Cliquer pour changer la photo">
+
+
+
+
+
+
+
+                {% if request.profile and request.profile.photo %}
+
+
+
+
+
+
+
+                  <img src="{{ request.profile.photo.url }}" alt="Photo profil" class="sidebar-profile-photo mb-2">
+
+
+
+
+
+
+
+                {% else %}
+
+
+
+
+
+
+
+                  <span class="sidebar-profile-photo placeholder d-inline-flex align-items-center justify-content-center mb-2">
+
+
+
+
+
+
+
+                    <i class="bi bi-person-circle"></i>
+
+
+
+
+
+
+
+                  </span>
+
+
+
+
+
+
+
+                {% endif %}
+
+
+
+
+
+
+
+              </button>
+
+
+
+
+
+
+
+            </form>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            <div class="sidebar-profile-name">
+
+
+
+
+
+
+
+              {% if request.user.first_name or request.user.last_name %}
+
+
+
+
+
+
+
+                {{ request.user.first_name }} {{ request.user.last_name }}
+
+
+
+
+
+
+
+              {% else %}
+
+
+
+
+
+
+
+                {{ request.user.username }}
+
+
+
+
+
+
+
+              {% endif %}
+
+
+
+
+
+
+
+            </div>
+
+
+
+
+
+
+
+            <div class="sidebar-profile-role">
+
+
+
+
+
+
+
+              {% if membership %}{{ membership.get_role_display }}{% else %}Utilisateur{% endif %}
+
+
+
+
+
+
+
+            </div>
+
+
+
+
+
+
+
+          </div>
+
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+    </aside>
+
+    <button
+      class="sidebar-edge-toggle d-none d-lg-inline-flex"
+      type="button"
+      id="btnToggleSidebarEdge"
+      aria-controls="sidebar"
+      aria-label="Reduire le menu"
+      title="Reduire le menu"
+      aria-expanded="true"
+    >
+      <i class="bi bi-chevron-double-left"></i>
+    </button>
+
+    <!-- Main -->
+
+
+
+
+
+
+
+    <main class="app-main">
+
+
+
+
+
+
+
+      <div class="container-fluid p-3 p-lg-4">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        <!-- Messages -->
+
+
+
+
+
+
+
+        {% if messages %}
+
+
+
+
+
+
+
+          <div class="mb-3">
+
+
+
+
+
+
+
+            {% for message in messages %}
+
+
+
+
+
+
+
+              <div class="alert alert-{{ message.tags }} mb-2">{{ message }}</div>
+
+
+
+
+
+
+
+            {% endfor %}
+
+
+
+
+
+
+
+          </div>
+
+
+
+
+
+
+
+        {% endif %}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        {% block content %}{% endblock %}
+
+
+
+
+
+
+
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      <footer class="border-top py-3 px-3 text-muted small">
+
+
+
+
+
+
+
+        <div class="container-fluid d-flex justify-content-between">
+
+
+
+
+
+
+
+          <span>&copy; {% now "Y" %} Smart Educka</span>
+
+
+
+
+
+
+          <span class="d-none d-sm-inline">Version 1.0 • Production-ready UI</span>
+
+
+
+
+
+
+        </div>
+
+
+
+
+
+
+
+      </footer>
+
+
+
+
+
+
+
+    </main>
+
+
+
+
+
+
+
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <!-- Bootstrap JS -->
+
+
+
+
+
+
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{% static 'js/offline_db.js' %}?v=20260424"></script>
+  <script src="{% static 'js/offline_app.js' %}?v=20260424"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <script>
+
+
+
+
+
+
+
+    // sidebar toggle desktop + mobile
+    const btn = document.getElementById('btnToggleSidebar');
+    const edgeBtn = document.getElementById('btnToggleSidebarEdge');
+    const sidebar = document.getElementById('sidebar');
+    const appShell = document.getElementById('appShell');
+    const desktopSidebarMedia = window.matchMedia('(min-width: 992px)');
+    const desktopSidebarKey = 'sidebar:desktopCollapsed:v1';
+
+    const syncSidebarToggleButtons = () => {
+      const isDesktop = desktopSidebarMedia.matches;
+      const isCollapsed = !!(appShell && appShell.classList.contains('sidebar-collapsed'));
+      const isOpen = !!(sidebar && sidebar.classList.contains('is-open'));
+
+      if (btn) {
+        const label = isOpen ? 'Masquer le menu' : 'Afficher le menu';
+        btn.setAttribute('aria-label', label);
+        btn.setAttribute('title', label);
+        btn.setAttribute('aria-expanded', String(isOpen));
+        const icon = btn.querySelector('i');
+        if (icon) {
+          icon.className = isOpen ? 'bi bi-x-lg' : 'bi bi-list';
+        }
+      }
+
+      if (edgeBtn) {
+        const label = isCollapsed ? 'Afficher le menu' : 'Reduire le menu';
+        edgeBtn.setAttribute('aria-label', label);
+        edgeBtn.setAttribute('title', label);
+        edgeBtn.setAttribute('aria-expanded', String(!isCollapsed));
+        const icon = edgeBtn.querySelector('i');
+        if (icon) {
+          icon.className = isCollapsed ? 'bi bi-chevron-double-right' : 'bi bi-chevron-double-left';
+        }
+      }
+    };
+
+    const applyDesktopSidebarState = () => {
+      if (!appShell) {
+        syncSidebarToggleButtons();
+        return;
+      }
+
+      if (!desktopSidebarMedia.matches) {
+        appShell.classList.remove('sidebar-collapsed');
+        syncSidebarToggleButtons();
+        return;
+      }
+
+      const isCollapsed = localStorage.getItem(desktopSidebarKey) === 'collapsed';
+      appShell.classList.toggle('sidebar-collapsed', isCollapsed);
+      syncSidebarToggleButtons();
+    };
+
+    const setDesktopSidebarCollapsed = (collapsed) => {
+      if (!appShell) return;
+      appShell.classList.toggle('sidebar-collapsed', collapsed);
+      localStorage.setItem(desktopSidebarKey, collapsed ? 'collapsed' : 'expanded');
+      syncSidebarToggleButtons();
+    };
+
+    const toggleSidebar = () => {
+      if (!sidebar) return;
+
+      if (desktopSidebarMedia.matches) {
+        setDesktopSidebarCollapsed(!(appShell && appShell.classList.contains('sidebar-collapsed')));
+        return;
+      }
+
+      sidebar.classList.toggle('is-open');
+      syncSidebarToggleButtons();
+    };
+
+    if (btn) {
+      btn.addEventListener('click', toggleSidebar);
+    }
+
+    if (edgeBtn) {
+      edgeBtn.addEventListener('click', toggleSidebar);
+    }
+
+    const handleSidebarViewportChange = () => {
+      if (sidebar) {
+        sidebar.classList.remove('is-open');
+      }
+      applyDesktopSidebarState();
+    };
+
+    if (desktopSidebarMedia) {
+      if (typeof desktopSidebarMedia.addEventListener === 'function') {
+        desktopSidebarMedia.addEventListener('change', handleSidebarViewportChange);
+      } else if (typeof desktopSidebarMedia.addListener === 'function') {
+        desktopSidebarMedia.addListener(handleSidebarViewportChange);
+      }
+    }
+
+    applyDesktopSidebarState();
+    // persist sidebar section collapse state
+    document.querySelectorAll('.sidebar-section').forEach((section) => {
+      const key = `sidebar:${section.id}`;
+      const saved = localStorage.getItem(key);
+
+      if (saved === 'hidden' && section.classList.contains('show')) {
+        const instance = bootstrap.Collapse.getOrCreateInstance(section, { toggle: false });
+        instance.hide();
+      }
+
+      if (saved === 'shown' && !section.classList.contains('show')) {
+        const instance = bootstrap.Collapse.getOrCreateInstance(section, { toggle: false });
+        instance.show();
+      }
+
+      section.addEventListener('shown.bs.collapse', () => localStorage.setItem(key, 'shown'));
+      section.addEventListener('hidden.bs.collapse', () => localStorage.setItem(key, 'hidden'));
+    });
+    // persist sidebar scroll position after refresh/navigation
+
+
+
+
+
+
+
+    const sidebarScrollKey = 'sidebar:scrollTop:v2';
+
+
+
+
+
+
+
+    if (sidebar) {
+
+
+
+
+
+
+
+      // cleanup old key used by previous implementation
+
+
+
+
+
+
+
+      localStorage.removeItem('sidebar:scrollTop');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const applySavedScroll = () => {
+
+
+
+
+
+
+
+        const savedTop = parseInt(localStorage.getItem(sidebarScrollKey) || '0', 10);
+
+
+
+
+
+
+
+        if (!Number.isNaN(savedTop)) {
+
+
+
+
+
+
+
+          sidebar.scrollTop = savedTop;
+
+
+
+
+
+
+
+        }
+
+
+
+
+
+
+
+      };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      // apply once DOM is ready and once after collapses settle
+
+
+
+
+
+
+
+      applySavedScroll();
+
+
+
+
+
+
+
+      requestAnimationFrame(applySavedScroll);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const saveScroll = () => {
+
+
+
+
+
+
+
+        localStorage.setItem(sidebarScrollKey, String(sidebar.scrollTop));
+
+
+
+
+
+
+
+      };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      sidebar.addEventListener('scroll', saveScroll, { passive: true });
+
+
+
+
+
+
+
+      window.addEventListener('beforeunload', saveScroll);
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // auto style all list pages (tables + title), and decorate action buttons
+
+
+
+
+
+
+
+    const decorateListPages = () => {
+
+
+
+
+
+
+
+      const content = document.querySelector('.app-main .container-fluid');
+
+
+
+
+
+
+
+      if (!content) return;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const heading = content.querySelector('h1');
+
+
+
+
+
+
+
+      const hasMainTable = !!content.querySelector('table.table');
+
+
+
+
+
+
+
+      const titleText = (heading?.textContent || '').toLowerCase();
+
+
+
+
+
+
+
+      if (!heading || !hasMainTable || titleText.includes('tableau de bord')) return;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      content.classList.add('list-page-auto');
+
+
+
+
+
+
+
+      heading.classList.add('list-title');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const pickTitleIcon = (txt) => {
+
+
+
+
+
+
+
+        const t = txt.toLowerCase();
+
+
+
+
+
+
+
+        if (t.includes('eleve')) return 'bi-mortarboard';
+
+
+
+
+
+
+
+        if (t.includes('enseignant') || t.includes('personnel')) return 'bi-person-badge';
+
+
+
+
+
+
+
+        if (t.includes('classe')) return 'bi-diagram-3';
+
+
+
+
+
+
+
+        if (t.includes('niveau')) return 'bi-layers';
+
+
+
+
+
+
+
+        if (t.includes('groupe')) return 'bi-collection';
+
+
+
+
+
+
+
+        if (t.includes('annee')) return 'bi-calendar3';
+
+
+
+
+
+
+
+        if (t.includes('periode')) return 'bi-calendar-range';
+
+
+
+
+
+
+
+        if (t.includes('salle')) return 'bi-door-open';
+
+
+
+
+
+
+
+        if (t.includes('paiement')) return 'bi-cash-coin';
+
+
+
+
+
+
+
+        if (t.includes('frais') || t.includes('scolarite')) return 'bi-receipt';
+
+
+
+
+
+
+
+        if (t.includes('modalite')) return 'bi-card-list';
+
+
+
+
+
+
+
+        if (t.includes('absence')) return 'bi-calendar-x';
+
+
+
+
+
+
+
+        if (t.includes('conduite')) return 'bi-clipboard2-heart';
+
+
+
+
+
+
+
+        if (t.includes('evaluation')) return 'bi-clipboard-check';
+
+
+
+
+
+
+
+        if (t.includes('note')) return 'bi-list-check';
+
+
+
+
+
+
+
+        if (t.includes('message')) return 'bi-chat-left-text';
+
+
+
+
+
+
+
+        return 'bi-list-ul';
+
+
+
+
+
+
+
+      };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      if (!heading.querySelector('.title-icon')) {
+
+
+
+
+
+
+
+        const iconWrap = document.createElement('span');
+
+
+
+
+
+
+
+        iconWrap.className = 'title-icon';
+
+
+
+
+
+
+
+        iconWrap.innerHTML = `<i class="bi ${pickTitleIcon(heading.textContent || '')}"></i>`;
+
+
+
+
+
+
+
+        heading.prepend(iconWrap);
+
+
+
+
+
+
+
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      content.querySelectorAll('table.table').forEach((tbl) => tbl.classList.add('list-table'));
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const bindRowSelection = (table) => {
+
+
+
+
+
+
+
+        if (!table || table.dataset.rowSelectBound === '1') return;
+
+
+
+
+
+
+
+        table.dataset.rowSelectBound = '1';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        const tbody = table.tBodies && table.tBodies.length ? table.tBodies[0] : null;
+
+
+
+
+
+
+
+        if (!tbody) return;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        tbody.addEventListener('click', (event) => {
+
+
+
+
+
+
+
+          const ignored = event.target.closest('a,button,input,select,label,textarea');
+
+
+
+
+
+
+
+          if (ignored) return;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          const tr = event.target.closest('tr');
+
+
+
+
+
+
+
+          if (!tr) return;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          tbody.querySelectorAll('tr.row-selected').forEach((row) => row.classList.remove('row-selected'));
+
+
+
+
+
+
+
+          tr.classList.add('row-selected');
+
+
+
+
+
+
+
+        });
+
+
+
+
+
+
+
+      };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const addButtonIcon = (btn, iconClass) => {
+
+
+
+
+
+
+
+        if (!btn || btn.querySelector('i')) return;
+
+
+
+
+
+
+
+        const i = document.createElement('i');
+
+
+
+
+
+
+
+        i.className = `bi ${iconClass}`;
+
+
+
+
+
+
+
+        btn.prepend(i);
+
+
+
+
+
+
+
+      };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      content.querySelectorAll('a.btn, button.btn').forEach((btn) => {
+
+
+
+
+
+
+
+        const txt = (btn.textContent || '').trim().toLowerCase();
+
+
+
+
+
+
+
+        if (!txt) return;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        if (txt.includes('modifier')) {
+
+
+
+
+
+
+
+          btn.classList.add('btn-action', 'btn-action-edit');
+
+
+
+
+
+
+
+          addButtonIcon(btn, 'bi-pencil-square');
+
+
+
+
+
+
+
+        } else if (txt.includes('supprimer')) {
+
+
+
+
+
+
+
+          btn.classList.add('btn-action', 'btn-action-delete');
+
+
+
+
+
+
+
+          addButtonIcon(btn, 'bi-trash');
+
+
+
+
+
+
+
+        } else if (txt.includes('ajouter') || txt.includes('nouveau')) {
+
+
+
+
+
+
+
+          addButtonIcon(btn, 'bi-plus-circle');
+
+
+
+
+
+
+
+        } else if (txt.includes('retour')) {
+
+
+
+
+
+
+
+          addButtonIcon(btn, 'bi-arrow-left');
+
+
+
+
+
+
+
+        } else if (txt.includes('filtrer')) {
+
+
+
+
+
+
+
+          addButtonIcon(btn, 'bi-funnel');
+
+
+
+
+
+
+
+        } else if (txt.includes('reinitialiser')) {
+
+
+
+
+
+
+
+          addButtonIcon(btn, 'bi-arrow-clockwise');
+
+
+
+
+
+
+
+        } else if (txt.includes('imprimer')) {
+
+
+
+
+
+
+
+          addButtonIcon(btn, 'bi-printer');
+
+
+
+
+
+
+
+        } else if (txt.includes('activer')) {
+
+
+
+
+
+
+
+          addButtonIcon(btn, 'bi-lightning-charge');
+
+
+
+
+
+
+
+        } else if (txt.includes('voir')) {
+
+
+
+
+
+
+
+          addButtonIcon(btn, 'bi-eye');
+
+
+
+
+
+
+
+        } else if (txt.includes('enregistrer') || txt.includes('valider')) {
+
+
+
+
+
+
+
+          addButtonIcon(btn, 'bi-check2-circle');
+
+
+
+
+
+
+
+        } else if (txt.includes('notes')) {
+
+
+
+
+
+
+
+          addButtonIcon(btn, 'bi-list-check');
+
+
+
+
+
+
+
+        }
+
+
+
+
+
+
+
+      });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      content.querySelectorAll('table.table').forEach((table) => bindRowSelection(table));
+
+
+
+
+
+
+
+    };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    decorateListPages();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    const mainContainer = document.querySelector('.app-main .container-fluid');
+
+
+
+
+
+
+
+    if (mainContainer) {
+
+
+
+
+
+
+
+      const observer = new MutationObserver(() => decorateListPages());
+
+
+
+
+
+
+
+      observer.observe(mainContainer, { childList: true, subtree: true });
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // profile photo upload on click
+
+
+
+
+
+
+
+    const profilePhotoForm = document.getElementById('profilePhotoForm');
+
+
+
+
+
+
+
+    const profilePhotoInput = document.getElementById('profilePhotoInput');
+
+
+
+
+
+
+
+    const profilePhotoTrigger = document.getElementById('profilePhotoTrigger');
+
+
+
+
+
+
+
+    if (profilePhotoForm && profilePhotoInput && profilePhotoTrigger) {
+
+
+
+
+
+
+
+      profilePhotoTrigger.addEventListener('click', () => profilePhotoInput.click());
+
+
+
+
+
+
+
+      profilePhotoInput.addEventListener('change', () => {
+
+
+
+
+
+
+
+        if (profilePhotoInput.files && profilePhotoInput.files.length > 0) {
+
+
+
+
+
+
+
+          profilePhotoForm.submit();
+
+
+
+
+
+
+
+        }
+
+
+
+
+
+
+
+      });
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    const topbarAnneeSelect = document.getElementById('topbarAnneeSelect');
+
+
+
+
+
+
+
+    if (topbarAnneeSelect) {
+
+
+
+
+
+
+
+      topbarAnneeSelect.addEventListener('change', (event) => {
+
+
+
+
+
+
+
+        const targetUrl = event.target.value;
+
+
+
+
+
+
+
+        if (targetUrl) {
+
+
+
+
+
+
+
+          window.location.href = targetUrl;
+
+
+
+
+
+
+
+        }
+
+
+
+
+
+
+
+      });
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+  </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  {% block extra_js %}{% endblock %}
+
+
+
+
+
+
+
+</body>
+
+
+
+
+
+
+
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

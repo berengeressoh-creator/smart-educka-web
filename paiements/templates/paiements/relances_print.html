@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rappel de scolarite</title>
+  <style>
+    body { font-family: "Times New Roman", serif; margin: 16px; }
+    .no-print { margin-bottom: 10px; }
+    .fiche { border: 1px solid #666; padding: 14px 18px; margin-bottom: 14px; page-break-inside: avoid; }
+    .head { text-align: center; margin-bottom: 10px; }
+    .rappel { border: 2px solid #111; display: inline-block; padding: 6px 16px; font-weight: 700; margin: 8px 0; }
+    .ligne { margin: 4px 0; }
+    .strong { font-weight: 700; }
+    .signature { text-align: right; margin-top: 16px; font-weight: 700; text-decoration: underline; }
+    @media print { .no-print { display: none; } body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button onclick="window.print()">Imprimer</button>
+  </div>
+
+  {% for row in rows %}
+    <div class="fiche">
+      <div class="head">
+        <div class="strong">{{ ecole.nom_ecole }}</div>
+        <div>Annee Scolaire : {{ annee.libelle }}</div>
+        <div>Imprime par : {% if request.user.get_full_name %}{{ request.user.get_full_name }}{% else %}{{ request.user.username }}{% endif %}, le {% now "d/m/Y" %}</div>
+        <div class="rappel">RAPPEL DE SCOLARITE</div>
+      </div>
+
+      <div class="ligne">M., Mme, Mlle <span class="strong">{{ row.nom }}</span></div>
+      <div class="ligne">Classe : <span class="strong">{{ row.classe }}</span></div>
+      <div class="ligne">Statut : <span class="strong">Non Affecte(e)</span></div>
+
+      <div class="ligne" style="margin-top:10px;">
+        La comptabilite du <span class="strong">{{ ecole.nom_ecole }}</span> vous rappelle, sauf erreur ou omission
+        de notre part, que vous restez nous devoir la somme de
+        <span class="strong">{{ row.reste_modalite }}</span>
+        au titre du <span class="strong">{{ row.modalite_libelle }}</span> de votre scolarite.
+      </div>
+
+      <div class="ligne" style="margin-top:10px;">
+        Par consequent, nous vous prions de bien vouloir regulariser votre situation au plus tard le
+        <span class="strong">{{ date_echeance }}</span>.
+        Passe ce delai, l'acces aux cours vous sera interdit.
+      </div>
+
+      <div class="ligne" style="margin-top:8px;">Contact parent : <span class="strong">{{ row.telephone|default:"-" }}</span></div>
+      <div class="ligne">Info : {{ ecole.contacts_telephoniques|default:"-" }}</div>
+
+      <div class="signature">La Comptabilite</div>
+    </div>
+  {% endfor %}
+</body>
+</html>

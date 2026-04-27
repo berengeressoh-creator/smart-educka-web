@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Confirmation paiement{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+      <h5 class="fw-bold mb-1">Confirmation du paiement</h5>
+      <div class="text-muted">
+        Élève : <strong>{{ eleve.nom }} {{ eleve.prenoms }}</strong> —
+        Année : <strong>{{ annee.libelle|default:annee }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0 mb-3">
+        <div class="card-header bg-light fw-semibold">
+          <i class="bi bi-receipt me-2"></i>Détails
+        </div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <span>Montant versé</span>
+            <span class="fw-bold text-success">{{ montant }} FCFA</span>
+          </div>
+          <div class="d-flex justify-content-between mt-2">
+            <span>Mode</span>
+            <span class="badge bg-secondary">{{ mode }}</span>
+          </div>
+          <div class="d-flex justify-content-between mt-2">
+            <span>Reste à payer (avant)</span>
+            <span class="fw-bold text-danger">{{ reste_a_payer }} FCFA</span>
+          </div>
+
+          {% if reste_non_affecte > 0 %}
+            <div class="alert alert-warning mt-3 mb-0">
+              Attention : {{ reste_non_affecte }} FCFA ne peut pas être affecté.
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0 mb-3">
+        <div class="card-header bg-primary text-white fw-semibold">
+          <i class="bi bi-diagram-3 me-2"></i>Répartition par modalités
+        </div>
+        <div class="card-body">
+          {% if repartition %}
+            <div class="list-group">
+              {% for r in repartition %}
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="fw-bold">{{ r.modalite.libelle }}</div>
+                    <div class="text-muted small">
+                      Échéance : {{ r.modalite.date_echeance|date:"d/m/Y"|default:"-" }}
+                    </div>
+                  </div>
+                  <div class="text-end">
+                    <div class="fw-bold text-primary">{{ r.affecte }} FCFA</div>
+                    {% if r.reste_modalite_apres <= 0 %}
+                      <span class="badge bg-success mt-1">Soldé</span>
+                    {% else %}
+                      <div class="text-muted small">Reste : {{ r.reste_modalite_apres }} FCFA</div>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-muted text-center py-4">
+              Aucune modalité à solder.
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary"
+       href="{% url 'paiements:paiement_create_eleve' eleve.id %}">
+      <i class="bi bi-arrow-left me-1"></i>Annuler / Modifier
+    </a>
+
+    <form method="post" class="ms-auto"
+          data-offline-entity="PAYMENT"
+          data-eleve-id="{{ eleve.id }}"
+          data-eleve-nom="{{ eleve.nom }} {{ eleve.prenoms }}"
+          data-classe="{% if eleve.classe %}{{ eleve.classe.libelle }}{% endif %}"
+          data-annee-id="{{ annee.id }}"
+          data-ecole-id="{{ ecole_active.id }}"
+          data-user-id="{{ request.user.id }}"
+          data-caisse-id="CAISSE{{ ecole_active.id|stringformat:'02d' }}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="valider">
+      <input type="hidden" name="montant" value="{{ montant }}">
+      <input type="hidden" name="mode" value="{{ mode }}">
+      <button class="btn btn-success">
+        <i class="bi bi-check-circle me-1"></i>Valider définitivement
+      </button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}
